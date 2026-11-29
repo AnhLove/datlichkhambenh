@@ -3,7 +3,9 @@ package vn.namluongson.datlichkhambenhv.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import vn.namluongson.datlichkhambenhv.config.security.CustomUserDetails;
 import vn.namluongson.datlichkhambenhv.domain.dtos.requests.BasePagingRequest;
 import vn.namluongson.datlichkhambenhv.domain.dtos.requests.user.CreateStaffRequest;
 import vn.namluongson.datlichkhambenhv.service.interfaces.IExamReportService;
@@ -22,7 +24,7 @@ public class AdminController {
     }
 
     @GetMapping("/exam-reports")
-    public ResponseEntity<?> getAllReports(@Valid BasePagingRequest paging) {
-        return ResponseEntity.ok(examReportService.getAllReports(paging));
+    public ResponseEntity<?> getAllReports(@Valid BasePagingRequest paging, @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(examReportService.getAllReports(paging, userDetails.getUser().getUuid()));
     }
 }
