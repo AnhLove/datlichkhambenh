@@ -80,8 +80,9 @@ public class AppointmentServiceService implements IAppointmentServiceService {
 
     @Override
     @Transactional(readOnly = true)
-    public ApiResponse getServicesByAppointmentUuid(String appointmentUuid) {
+    public ApiResponse getServicesByAppointmentUuid(String appointmentUuid, String currentUserUuid) {
         Appointment appointment = findAppointment(appointmentUuid);
+        ensureAssignedDoctor(appointment, currentUserUuid);
 
         List<AppointmentService> services = appointmentServiceRepository.findByAppointment_IdOrderByIdAsc(appointment.getId());
 
@@ -112,7 +113,7 @@ public class AppointmentServiceService implements IAppointmentServiceService {
             throw BusinessException.badRequest("Lịch hẹn chưa được phân công bác sĩ");
         }
 
-        String assignedDoctorUserUuid = appointment.getDoctor().getUuid();
+        String assignedDoctorUserUuid = appointment.getDoctor().getUser().getUuid();
 
         if (!Objects.equals(assignedDoctorUserUuid, currentUserUuid)) {
             throw BusinessException.forbidden("Bạn không được phân công khám lịch hẹn này");

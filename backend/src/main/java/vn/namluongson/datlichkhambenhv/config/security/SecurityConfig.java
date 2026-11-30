@@ -113,7 +113,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/exam-reports").hasAnyRole("DOCTOR", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/exam-reports/*/issue").hasAnyRole("DOCTOR", "ADMIN")
 
-                        .requestMatchers("/appointment-services/**").hasAnyRole("STAFF", "ADMIN")
+                        .requestMatchers("/appointment-services/**").hasAnyRole("DOCTOR","STAFF", "ADMIN")
 
                         .requestMatchers(HttpMethod.GET, "/payments/my").hasRole("PATIENT")
                         .requestMatchers("/payments/**").hasAnyRole("STAFF", "ADMIN")

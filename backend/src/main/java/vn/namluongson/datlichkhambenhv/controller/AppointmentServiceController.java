@@ -25,8 +25,8 @@ public class AppointmentServiceController {
     }
 
     @GetMapping("/appointment/{appointmentUuid}")
-    public ResponseEntity<?> getServicesByAppointmentUuid(@PathVariable @Size(max = 36) String appointmentUuid) {
-        return ResponseEntity.ok(appointmentServiceService.getServicesByAppointmentUuid(appointmentUuid));
+    public ResponseEntity<?> getServicesByAppointmentUuid(@PathVariable @Size(max = 36) String appointmentUuid, @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(appointmentServiceService.getServicesByAppointmentUuid(appointmentUuid, userDetails.getUser().getUuid()));
     }
 
     @DeleteMapping("/appointment/{appointmentUuid}/service/{serviceId}")
