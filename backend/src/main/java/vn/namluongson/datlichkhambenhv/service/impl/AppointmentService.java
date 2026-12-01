@@ -364,10 +364,30 @@ public class AppointmentService implements IAppointmentService {
             throw BusinessException.badRequest("Lich hen hien tai khong the huy");
         }
 
-        int minHours = systemConfigService.getInt(ISystemConfigService.CANCEL_MIN_HOURS, ISystemConfigService.DEFAULT_CANCEL_MIN_HOURS);
+        LocalDateTime now = LocalDateTime.now(VN_ZONE);
+
         LocalDateTime slotStart = LocalDateTime.of(appointment.getAppointmentDate(), TimeSlot.fromValue(appointment.getTimeSlot()).getStartTime());
-        if (LocalDateTime.now(VN_ZONE).plusHours(minHours).isAfter(slotStart)) {
-            throw BusinessException.badRequest("Chi duoc huy lich truoc gio kham it nhat " + minHours + " gio");
+
+        // Không cho hủy khi đã đến hoặc qua giờ khám
+        if (!slotStart.isAfter(now)) {
+            throw BusinessException.badRequest(
+                    "Không thể hủy lịch khi đã đến hoặc qua giờ khám"
+            );
+        }
+
+        // Lịch đã xác nhận: yêu cầu hủy trước giờ khám ít nhất số giờ cấu hình
+        if (currentStatus == AppointmentStatus.CONFIRMED.getCode()) {
+            int minHours = systemConfigService.getInt(
+                    ISystemConfigService.CANCEL_MIN_HOURS,
+                    ISystemConfigService.DEFAULT_CANCEL_MIN_HOURS
+            );
+
+            if (now.plusHours(minHours).isAfter(slotStart)) {
+                throw BusinessException.badRequest(
+                        "Chỉ được hủy lịch đã xác nhận trước giờ khám ít nhất "
+                                + minHours + " giờ"
+                );
+            }
         }
 
         appointment.setStatus(AppointmentStatus.CANCELLED.getCode());
