@@ -37,15 +37,16 @@ datlichkhambenh/
 
 ### 🩺 Bác sĩ
 - Bảng điều khiển với thống kê cá nhân.
-- Xem danh sách lịch hẹn được phân công, **hoàn thành** ca khám.
+- Xem danh sách lịch hẹn được phân công và thực hiện ca khám.
+- Trong quá trình khám, **bác sĩ thêm các dịch vụ phát sinh cần thực hiện** (ví dụ xét nghiệm) vào lượt khám.
 - Tự đăng ký **lịch làm việc** theo thứ trong tuần và ca (cả ngày / sáng / chiều / nghỉ).
-- Soạn **phiếu kết quả khám** (bản nháp → phát hành).
+- Soạn **phiếu kết quả khám** (bản nháp → phát hành) và hoàn thành ca khám.
 
 ### 🧾 Lễ tân
 - Xem lịch hẹn trong ngày / theo ngày; **xác nhận, từ chối, check-in, đánh dấu vắng mặt**.
 - Kiểm tra lịch làm việc và khả năng tiếp nhận của bác sĩ; **phân công bác sĩ, phòng khám và vị trí chờ** cho lịch hẹn phù hợp.
 - Đặt lịch hộ bệnh nhân bằng cách chọn bệnh nhân, chuyên khoa, ngày và khung giờ; kiểm tra khả năng tiếp nhận rồi phân công bác sĩ, phòng khám và vị trí chờ.
-- Thêm **dịch vụ phát sinh** vào lượt khám và **lập thanh toán** (tiền mặt, chuyển khoản, thẻ, VNPay).
+- **Lập và ghi nhận thanh toán** cho lượt khám theo các phương thức hỗ trợ (tiền mặt, chuyển khoản, thẻ, VNPay).
 
 ### 🛠️ Quản trị viên
 - Quản lý **người dùng**, **bác sĩ**, **chuyên khoa**, **dịch vụ y tế**.
@@ -139,7 +140,7 @@ utils/        # date, paging, slug, roleHome, ...
 | Giờ làm việc | `POST /doctor-working-hour`, `PUT /doctor-working-hour/my/{dayOfWeek}/{shiftType}`, `PUT /doctor-working-hour/{uuid}/status` | Admin / Bác sĩ |
 | Kết quả khám | `POST /exam-reports`, `PATCH /exam-reports/{uuid}/issue`, `GET /exam-reports/doctor/my`, `GET /exam-reports/patient/my` | Bác sĩ / Bệnh nhân |
 | Thanh toán | `POST /payments`, `GET /payments/appointment/{uuid}`, `GET /payments/my` | Lễ tân / Bệnh nhân |
-| Dịch vụ phát sinh | `/appointment-services/**` | Lễ tân / Admin |
+| Dịch vụ phát sinh | `/appointment-services/**` | Bác sĩ (thêm dịch vụ trong quá trình khám) |
 | Người dùng | `GET/POST/PUT/DELETE /user/**`, `POST /admin/staff`, `GET/PUT /me`, `POST /me/change-password` | Admin / Đã đăng nhập |
 | Thống kê | `GET /admin/statistics/appointments \| revenue \| cancellations \| top-doctors` | Admin |
 | Cấu hình | `GET/POST/PUT/DELETE /admin/configs` | Admin |
