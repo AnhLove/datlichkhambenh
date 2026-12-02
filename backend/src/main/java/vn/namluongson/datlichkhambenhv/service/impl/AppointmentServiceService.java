@@ -8,6 +8,7 @@ import vn.namluongson.datlichkhambenhv.domain.dtos.responses.appointmentservice.
 import vn.namluongson.datlichkhambenhv.domain.entities.Appointment;
 import vn.namluongson.datlichkhambenhv.domain.entities.AppointmentService;
 import vn.namluongson.datlichkhambenhv.domain.entities.MedicalService;
+import vn.namluongson.datlichkhambenhv.domain.entities.User;
 import vn.namluongson.datlichkhambenhv.domain.enums.AppointmentStatus;
 import vn.namluongson.datlichkhambenhv.domain.response.ApiResponse;
 import vn.namluongson.datlichkhambenhv.exception.BusinessException;
@@ -15,6 +16,7 @@ import vn.namluongson.datlichkhambenhv.repository.appointment.AppointmentReposit
 import vn.namluongson.datlichkhambenhv.repository.appointment.AppointmentServiceRepository;
 import vn.namluongson.datlichkhambenhv.repository.medicalservice.MedicalServiceRepository;
 import vn.namluongson.datlichkhambenhv.repository.payment.PaymentRepository;
+import vn.namluongson.datlichkhambenhv.repository.user.UserRepository;
 import vn.namluongson.datlichkhambenhv.service.interfaces.IAppointmentServiceService;
 
 import java.util.List;
@@ -31,6 +33,7 @@ public class AppointmentServiceService implements IAppointmentServiceService {
     private final AppointmentRepository appointmentRepository;
     private final MedicalServiceRepository medicalServiceRepository;
     private final PaymentRepository paymentRepository;
+    private final UserRepository userRepository;
 
 
     @Override
@@ -81,14 +84,35 @@ public class AppointmentServiceService implements IAppointmentServiceService {
     @Override
     @Transactional(readOnly = true)
     public ApiResponse getServicesByAppointmentUuid(String appointmentUuid, String currentUserUuid) {
-        Appointment appointment = findAppointment(appointmentUuid);
-        ensureAssignedDoctor(appointment, currentUserUuid);
 
+        // 1. Tìm lịch hẹn
+        Appointment appointment = findAppointment(appointmentUuid);
+
+        // 2. Tìm người dùng đang đăng nhập
+        User currentUser = userRepository.findByUuid(currentUserUuid);
+
+        if (currentUser == null) {
+            throw BusinessException.notFound("Không tìm thấy người dùng");
+        }
+
+        // 3. Kiểm tra quyền xem dịch vụ
+        Short role = currentUser.getRole();
+
+        boolean isStaffOrAdmin = Objects.equals(role, (short) 3) || Objects.equals(role, (short) 4);
+
+        // STAFF và ADMIN được xem dịch vụ để lập thanh toán
+        // DOCTOR phải là bác sĩ được phân công
+        if (!isStaffOrAdmin) {
+            ensureAssignedDoctor(appointment, currentUserUuid);
+        }
+
+        // 4. Lấy danh sách dịch vụ
         List<AppointmentService> services = appointmentServiceRepository.findByAppointment_IdOrderByIdAsc(appointment.getId());
 
+        // 5. response
         List<AppointmentServiceResponse> response = services.stream()
-                        .map(this::toResponse)
-                        .toList();
+                .map(this::toResponse)
+                .toList();
 
         return new ApiResponse(200, "Lấy danh sách dịch vụ thành công", response);
     }
