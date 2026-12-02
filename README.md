@@ -17,7 +17,7 @@
 
 ## 📖 Giới thiệu
 
-Đây là đồ án xây dựng hệ thống **đặt lịch khám bệnh trực tuyến**, giúp bệnh nhân chủ động chọn **chuyên khoa → bác sĩ → khung giờ** phù hợp, đồng thời cung cấp các cổng làm việc riêng cho **bác sĩ**, **lễ tân** và **quản trị viên** để vận hành toàn bộ quy trình khám: xác nhận lịch, tiếp đón (check-in), khám, lập phiếu kết quả, thanh toán và thống kê.
+Đây là đồ án xây dựng hệ thống **đặt lịch khám bệnh trực tuyến**, giúp bệnh nhân chủ động chọn **chuyên khoa → ngày khám → khung giờ** phù hợp. Bệnh nhân không trực tiếp chọn bác sĩ; **lễ tân kiểm tra khả năng tiếp nhận và phân công bác sĩ, phòng khám, vị trí chờ** khi lịch phù hợp. Hệ thống cung cấp các cổng làm việc riêng cho **bệnh nhân**, **bác sĩ**, **lễ tân** và **quản trị viên** để vận hành quy trình khám: tiếp nhận, xác nhận lịch, check-in, khám, lập phiếu kết quả, thanh toán và thống kê.
 
 Dự án được tổ chức theo mô hình **monorepo**:
 
@@ -32,7 +32,7 @@ datlichkhambenh/
 ### 👤 Bệnh nhân
 - Đăng ký / đăng nhập, quản lý hồ sơ cá nhân, đổi mật khẩu.
 - Xem danh sách **chuyên khoa**, **bác sĩ**, **dịch vụ y tế**; xem chi tiết bác sĩ.
-- **Đặt lịch khám** theo chuyên khoa, bác sĩ, ngày và khung giờ còn trống (mỗi khung 30 phút).
+- **Đặt lịch khám** theo chuyên khoa, ngày và khung giờ còn trống (mỗi khung 30 phút); bệnh nhân không chọn bác sĩ. Lịch hẹn được tiếp nhận và chờ lễ tân xác nhận, phân công bác sĩ phù hợp.
 - Xem và **hủy lịch hẹn** của mình; xem **kết quả khám** đã phát hành; xem **lịch sử thanh toán**.
 
 ### 🩺 Bác sĩ
@@ -43,7 +43,8 @@ datlichkhambenh/
 
 ### 🧾 Lễ tân
 - Xem lịch hẹn trong ngày / theo ngày; **xác nhận, từ chối, check-in, đánh dấu vắng mặt**.
-- Đặt lịch hộ bệnh nhân, tra cứu danh sách bệnh nhân.
+- Kiểm tra lịch làm việc và khả năng tiếp nhận của bác sĩ; **phân công bác sĩ, phòng khám và vị trí chờ** cho lịch hẹn phù hợp.
+- Đặt lịch hộ bệnh nhân bằng cách chọn bệnh nhân, chuyên khoa, ngày và khung giờ; kiểm tra khả năng tiếp nhận rồi phân công bác sĩ, phòng khám và vị trí chờ.
 - Thêm **dịch vụ phát sinh** vào lượt khám và **lập thanh toán** (tiền mặt, chuyển khoản, thẻ, VNPay).
 
 ### 🛠️ Quản trị viên
@@ -57,8 +58,8 @@ datlichkhambenh/
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING: Bệnh nhân đặt lịch
-    PENDING --> CONFIRMED: Lễ tân xác nhận
+    [*] --> PENDING: Bệnh nhân chọn chuyên khoa, ngày và khung giờ
+    PENDING --> CONFIRMED: Lễ tân xác nhận và phân công bác sĩ / phòng / vị trí chờ
     PENDING --> CANCELLED: Từ chối / bệnh nhân hủy
     CONFIRMED --> CHECKED_IN: Check-in tại quầy
     CONFIRMED --> CANCELLED: Bệnh nhân hủy
@@ -133,7 +134,7 @@ utils/        # date, paging, slug, roleHome, ...
 |---|---|---|
 | Xác thực | `GET /auth/csrf`, `POST /auth/login`, `POST /auth/register`, `POST /auth/logout` | Công khai |
 | Danh mục | `GET /department/*`, `GET /doctor/*`, `GET /medical-services/*` | Công khai (đọc) · `ADMIN` (ghi) |
-| Lịch hẹn | `POST /appointment`, `GET /appointment/available-slots`, `GET /appointment/my`, `POST /appointment/my/{uuid}/cancel` | Bệnh nhân |
+| Lịch hẹn | `POST /appointment`, `GET /appointment/available-slots`, `GET /appointment/my`, `POST /appointment/my/{uuid}/cancel` | Bệnh nhân (đặt theo chuyên khoa, ngày, khung giờ; không chọn bác sĩ) |
 | Xử lý lịch | `PATCH /appointment/{uuid}/confirm \| check-in \| no-show \| reject \| complete`, `GET /appointment/staff/today`, `GET /appointment/doctor/my` | Lễ tân / Bác sĩ / Admin |
 | Giờ làm việc | `POST /doctor-working-hour`, `PUT /doctor-working-hour/my/{dayOfWeek}/{shiftType}`, `PUT /doctor-working-hour/{uuid}/status` | Admin / Bác sĩ |
 | Kết quả khám | `POST /exam-reports`, `PATCH /exam-reports/{uuid}/issue`, `GET /exam-reports/doctor/my`, `GET /exam-reports/patient/my` | Bác sĩ / Bệnh nhân |
