@@ -10,15 +10,20 @@ import {
     CheckCircle2,
     Send,
 } from 'lucide-react';
+
 import { getMyDoctorExamReports, issueExamReport } from '../../services/examReportService';
 import { fetchAllPages } from '../../utils/paging';
 import { shortCode } from '../../utils/code';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+
 import '../../styles/staff-portal.css';
 import './DoctorExamReportsPage.css';
 
 function formatDateTime(value) {
     if (!value) return 'Chưa phát hành';
+
     const date = new Date(value);
+
     if (Number.isNaN(date.getTime())) return value;
 
     return new Intl.DateTimeFormat('vi-VN', {
@@ -36,6 +41,7 @@ function DoctorExamReportsPage() {
     const [error, setError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
     const [issuingId, setIssuingId] = useState(null);
+    const [confirmReport, setConfirmReport] = useState(null);
     const [actionError, setActionError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
 
@@ -45,11 +51,14 @@ function DoctorExamReportsPage() {
         async function loadReports() {
             try {
                 const response = await fetchAllPages(getMyDoctorExamReports);
+
                 if (cancelled) return;
+
                 setReports(response);
                 setError('');
             } catch (err) {
                 if (cancelled) return;
+
                 setError(err?.message || 'Không thể tải danh sách báo cáo khám.');
             } finally {
                 if (!cancelled) setIsLoading(false);
@@ -69,24 +78,35 @@ function DoctorExamReportsPage() {
         setReloadKey((key) => key + 1);
     };
 
-    const handleIssue = async (report) => {
+    // Mở dialog xác nhận, chưa gọi API phát hành
+    const handleIssue = (report) => {
         if (!report?.uuid) {
             setActionError('Không tìm thấy mã báo cáo.');
             return;
         }
 
-        const confirmed = window.confirm(
-            `Bạn có chắc chắn muốn phát hành báo cáo khám #${shortCode(report.uuid)}? Sau khi phát hành, bệnh nhân có thể xem kết quả.`
-        );
+        setActionError('');
+        setSuccessMessage('');
+        setConfirmReport(report);
+    };
 
-        if (!confirmed) return;
+    // Chỉ phát hành khi bác sĩ xác nhận
+    const confirmIssueReport = async () => {
+        if (!confirmReport?.uuid) return;
+
+        const report = confirmReport;
 
         try {
             setIssuingId(report.uuid);
             setActionError('');
             setSuccessMessage('');
+
             await issueExamReport(report.uuid);
+
+            setConfirmReport(null);
+
             setSuccessMessage(`Đã phát hành báo cáo #${shortCode(report.uuid)}. Bệnh nhân có thể xem kết quả khám.`);
+
             setIsLoading(true);
             setReloadKey((key) => key + 1);
         } catch (err) {
@@ -97,6 +117,7 @@ function DoctorExamReportsPage() {
     };
 
     const draftCount = reports.filter((report) => Number(report.status) === 1).length;
+
     const issuedCount = reports.filter((report) => Number(report.status) === 2).length;
 
     return (
@@ -107,9 +128,12 @@ function DoctorExamReportsPage() {
                         <ClipboardList size={16} />
                         HỒ SƠ KHÁM BỆNH
                     </span>
+
                     <h1>Báo cáo khám của tôi</h1>
+
                     <p>Quản lý bản nháp và các báo cáo khám đã phát hành.</p>
                 </div>
+
                 <FileText className="doctor-page-hero-icon" size={64} strokeWidth={1.3} />
             </section>
 
@@ -118,24 +142,29 @@ function DoctorExamReportsPage() {
                     <span className="doctor-summary-icon">
                         <FileText size={21} />
                     </span>
+
                     <div>
                         <p>Tổng báo cáo</p>
                         <strong>{reports.length}</strong>
                     </div>
                 </article>
+
                 <article className="doctor-summary-card">
                     <span className="doctor-summary-icon">
                         <ClipboardList size={21} />
                     </span>
+
                     <div>
                         <p>Bản nháp</p>
                         <strong>{draftCount}</strong>
                     </div>
                 </article>
+
                 <article className="doctor-summary-card">
                     <span className="doctor-summary-icon">
                         <CheckCircle2 size={21} />
                     </span>
+
                     <div>
                         <p>Đã phát hành</p>
                         <strong>{issuedCount}</strong>
@@ -145,12 +174,15 @@ function DoctorExamReportsPage() {
 
             {successMessage && (
                 <p className="doctor-feedback doctor-feedback-success" role="status">
-                    <CheckCircle2 size={18} /> {successMessage}
+                    <CheckCircle2 size={18} />
+                    {successMessage}
                 </p>
             )}
+
             {actionError && (
                 <p className="doctor-feedback doctor-feedback-error" role="alert">
-                    <AlertCircle size={18} /> {actionError}
+                    <AlertCircle size={18} />
+                    {actionError}
                 </p>
             )}
 
@@ -160,6 +192,7 @@ function DoctorExamReportsPage() {
                         <h2>Danh sách báo cáo</h2>
                         <p>Báo cáo thuộc các lượt khám của bác sĩ đang đăng nhập.</p>
                     </div>
+
                     <button
                         type="button"
                         className="doctor-secondary-button"
@@ -182,6 +215,7 @@ function DoctorExamReportsPage() {
                         <AlertCircle size={30} />
                         <h3>Không thể tải báo cáo</h3>
                         <p>{error}</p>
+
                         <button type="button" className="doctor-primary-button" onClick={handleReload}>
                             Thử lại
                         </button>
@@ -191,6 +225,7 @@ function DoctorExamReportsPage() {
                         <ClipboardList size={34} />
                         <h3>Chưa có báo cáo khám</h3>
                         <p>Bạn có thể tạo báo cáo từ một lịch khám đã hoàn thành.</p>
+
                         <Link
                             to="/doctor/appointments"
                             className="doctor-primary-button"
@@ -203,6 +238,7 @@ function DoctorExamReportsPage() {
                     <div className="doctor-report-list">
                         {reports.map((report) => {
                             const isIssued = Number(report.status) === 2;
+
                             const isDraft = Number(report.status) === 1;
 
                             return (
@@ -212,13 +248,17 @@ function DoctorExamReportsPage() {
                                             <span className="doctor-report-icon">
                                                 <FileText size={22} />
                                             </span>
+
                                             <div>
                                                 <h3>Báo cáo #{shortCode(report.uuid)}</h3>
+
                                                 <p>Mã lịch khám: {shortCode(report.appointmentUuid)}</p>
                                             </div>
                                         </div>
+
                                         <span className={`doctor-report-status ${isIssued ? 'issued' : 'draft'}`}>
                                             {isIssued ? <CheckCircle2 size={15} /> : <ClipboardList size={15} />}
+
                                             {report.statusName || (isIssued ? 'Đã phát hành' : 'Bản nháp')}
                                         </span>
                                     </div>
@@ -226,15 +266,20 @@ function DoctorExamReportsPage() {
                                     <div className="doctor-report-meta">
                                         <div>
                                             <UserRound size={17} />
+
                                             <span>
                                                 <small>Bệnh nhân</small>
+
                                                 <strong>{report.patientName || 'Chưa có thông tin'}</strong>
                                             </span>
                                         </div>
+
                                         <div>
                                             <CalendarDays size={17} />
+
                                             <span>
                                                 <small>Ngày phát hành</small>
+
                                                 <strong>{formatDateTime(report.issuedAt)}</strong>
                                             </span>
                                         </div>
@@ -245,6 +290,7 @@ function DoctorExamReportsPage() {
                                             <h4>Chẩn đoán</h4>
                                             <p>{report.diagnosis || 'Chưa có chẩn đoán'}</p>
                                         </section>
+
                                         <section>
                                             <h4>Ghi chú</h4>
                                             <p>{report.notes || 'Không có ghi chú'}</p>
@@ -260,6 +306,7 @@ function DoctorExamReportsPage() {
                                                 disabled={issuingId === report.uuid}
                                             >
                                                 <Send size={16} />
+
                                                 {issuingId === report.uuid ? 'Đang phát hành...' : 'Phát hành báo cáo'}
                                             </button>
                                         </div>
@@ -270,9 +317,22 @@ function DoctorExamReportsPage() {
                     </div>
                 )}
             </section>
+
+            <ConfirmDialog
+                open={Boolean(confirmReport)}
+                title="Xác nhận phát hành báo cáo"
+                message={
+                    confirmReport
+                        ? `Bạn có chắc chắn muốn phát hành báo cáo khám #${shortCode(confirmReport.uuid)}? Sau khi phát hành, bệnh nhân có thể xem kết quả.`
+                        : ''
+                }
+                confirmText="Phát hành"
+                cancelText="Hủy"
+                onCancel={() => setConfirmReport(null)}
+                onConfirm={confirmIssueReport}
+            />
         </main>
     );
 }
 
 export default DoctorExamReportsPage;
-

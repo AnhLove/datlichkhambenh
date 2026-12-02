@@ -1,29 +1,30 @@
-import { Building2, UserRound, CalendarDays, ClipboardCheck } from 'lucide-react';
+import { Building2, CalendarDays, ClipboardList, ClipboardCheck } from 'lucide-react';
+
 import './StepsSection.css';
 
 const steps = [
     {
         id: 1,
         title: 'Chọn chuyên khoa',
-        description: 'Tìm chuyên khoa phù hợp với nhu cầu khám và tư vấn sức khỏe.',
+        description: 'Lựa chọn chuyên khoa phù hợp với nhu cầu khám và tư vấn sức khỏe.',
         icon: Building2,
     },
     {
         id: 2,
-        title: 'Chọn bác sĩ',
-        description: 'Xem thông tin và lựa chọn bác sĩ phù hợp với bạn.',
-        icon: UserRound,
-    },
-    {
-        id: 3,
         title: 'Chọn lịch khám',
-        description: 'Chọn ngày khám và khung giờ còn trống của bác sĩ.',
+        description: 'Chọn ngày khám và khung giờ phù hợp với thời gian của bạn.',
         icon: CalendarDays,
     },
     {
+        id: 3,
+        title: 'Gửi yêu cầu đặt lịch',
+        description: 'Kiểm tra thông tin và gửi yêu cầu đăng ký lịch khám.',
+        icon: ClipboardList,
+    },
+    {
         id: 4,
-        title: 'Xác nhận đặt lịch',
-        description: 'Kiểm tra thông tin và gửi yêu cầu đặt lịch khám.',
+        title: 'Xác nhận lịch hẹn',
+        description: 'Nhân viên tiếp nhận kiểm tra lịch và phân công bác sĩ phù hợp.',
         icon: ClipboardCheck,
     },
 ];
@@ -37,7 +38,7 @@ function StepsSection() {
 
                     <h2>Đặt lịch khám đơn giản trong 4 bước</h2>
 
-                    <p>Chủ động lựa chọn lịch khám phù hợp với thời gian của bạn.</p>
+                    <p>Chủ động lựa chọn chuyên khoa và thời gian khám phù hợp với bạn.</p>
                 </div>
 
                 <div className="steps-grid">

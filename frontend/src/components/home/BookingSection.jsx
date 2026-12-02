@@ -38,7 +38,7 @@ function BookingSection() {
         }
 
         navigate(
-            `/doctors?departmentId=${encodeURIComponent(departmentId)}&appointmentDate=${encodeURIComponent(appointmentDate)}`
+            `/appointments?departmentId=${encodeURIComponent(departmentId)}&date=${encodeURIComponent(appointmentDate)}`
         );
     }
 
@@ -47,7 +47,7 @@ function BookingSection() {
             <div className="booking-heading">
                 <span className="section-kicker">ĐẶT LỊCH TRỰC TUYẾN</span>
                 <h2>Đặt lịch khám bệnh</h2>
-                <p>Chọn chuyên khoa và ngày khám để bắt đầu tìm kiếm bác sĩ.</p>
+                <p>Chọn chuyên khoa và ngày khám để xem khung giờ còn trống.</p>
             </div>
 
             <form className="booking-panel" onSubmit={handleSearch}>
@@ -88,7 +88,7 @@ function BookingSection() {
 
                 <button className="booking-submit" type="submit" disabled={loading || Boolean(error)}>
                     <Search size={18} />
-                    Tìm bác sĩ
+                    Xem khung giờ
                 </button>
             </form>
 

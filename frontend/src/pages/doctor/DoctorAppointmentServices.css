@@ -1,0 +1,494 @@
+/* =========================================
+   DOCTOR - ADD SERVICES MODAL
+========================================= */
+.doctor-service-modal {
+    width: min(680px, calc(100vw - 32px));
+    max-width: 680px;
+
+    /* Giới hạn modal theo chiều cao màn hình */
+    max-height: min(88vh, 820px);
+    max-height: min(88dvh, 820px);
+
+    padding: 0;
+    box-sizing: border-box;
+
+    /* Cho phép cuộn nội dung khi bị dài */
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    display: flex;
+    flex-direction: column;
+
+    background: #ffffff;
+    border: 1px solid #e5eeee;
+    border-radius: 20px;
+    box-shadow: 0 24px 70px rgba(15, 45, 50, 0.22);
+
+    /* Cuộn mượt, không lan sang trang phía sau */
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #b8dada transparent;
+}
+
+/* Phần đầu modal */
+.doctor-service-modal .doctor-modal-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 24px 26px;
+    background: linear-gradient(135deg, #f0fbfa 0%, #ffffff 100%);
+    border-bottom: 1px solid #e5eeee;
+}
+
+.doctor-service-modal .doctor-modal-heading h2 {
+    margin: 12px 0 8px;
+    color: #173b3d;
+    font-size: 22px;
+    line-height: 1.35;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.doctor-service-modal .doctor-modal-heading p {
+    margin: 0;
+    color: #647779;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.doctor-service-modal .doctor-page-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #087f83;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+}
+
+/* Nút đóng */
+.doctor-service-modal .doctor-modal-close {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #dce9e9;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #52696b;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.doctor-service-modal .doctor-modal-close:hover:not(:disabled) {
+    background: #e8f7f6;
+    color: #087f83;
+    border-color: #b8dfdd;
+}
+
+.doctor-service-modal .doctor-modal-close:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Nội dung modal có thể cuộn */
+.doctor-service-modal > form,
+.doctor-service-modal > .doctor-state,
+.doctor-service-modal > .doctor-service-list {
+    margin-left: 26px;
+    margin-right: 26px;
+}
+
+.doctor-service-modal > form {
+    padding-top: 22px;
+}
+
+/* Trường chọn dịch vụ và số lượng */
+.doctor-service-modal .doctor-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 18px;
+}
+
+.doctor-service-modal .doctor-form-field > span {
+    color: #294749;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.doctor-service-modal .doctor-form-field b {
+    color: #dc5252;
+}
+
+.doctor-service-modal .doctor-form-field select,
+.doctor-service-modal .doctor-form-field input {
+    width: 100%;
+    min-height: 48px;
+    padding: 11px 14px;
+    border: 1px solid #d7e3e4;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #263f41;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.doctor-service-modal .doctor-form-field select:focus,
+.doctor-service-modal .doctor-form-field input:focus {
+    border-color: #087f83;
+    box-shadow: 0 0 0 3px rgba(8, 127, 131, 0.12);
+}
+
+.doctor-service-modal .doctor-form-field select:disabled,
+.doctor-service-modal .doctor-form-field input:disabled {
+    background: #f4f7f7;
+    cursor: not-allowed;
+}
+
+.doctor-service-empty-hint {
+    display: block;
+    margin-top: 2px;
+    padding: 11px 13px;
+    border: 1px solid #e4eeee;
+    border-radius: 10px;
+    background: #f5fafa;
+    color: #647779;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+/* Nút thao tác */
+.doctor-service-modal .doctor-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-top: 22px;
+    padding-bottom: 22px;
+}
+
+.doctor-service-modal .doctor-modal-actions button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: 0.2s ease;
+}
+
+.doctor-service-modal .doctor-primary-button {
+    border: 1px solid #087f83;
+    background: #087f83;
+    color: #ffffff;
+}
+
+.doctor-service-modal .doctor-primary-button:hover:not(:disabled) {
+    background: #06696d;
+    border-color: #06696d;
+    box-shadow: 0 5px 14px rgba(8, 127, 131, 0.18);
+}
+
+.doctor-service-modal .doctor-secondary-button {
+    border: 1px solid #d8e4e5;
+    background: #ffffff;
+    color: #476164;
+}
+
+.doctor-service-modal .doctor-secondary-button:hover:not(:disabled) {
+    background: #f1f8f8;
+    border-color: #b9dada;
+    color: #087f83;
+}
+
+.doctor-service-modal .doctor-modal-actions button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Thông báo */
+.doctor-service-modal .doctor-feedback {
+    margin: 12px 0;
+    padding: 12px 14px;
+    border-radius: 11px;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+/* Danh sách dịch vụ đã thêm */
+.doctor-service-modal .doctor-service-list {
+    margin-top: 0;
+    padding: 20px 0 24px;
+    border-top: 1px solid #e6eeee;
+}
+
+.doctor-service-modal .doctor-service-list h3 {
+    margin: 0 0 14px;
+    color: #234547;
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.doctor-service-modal .doctor-service-list > p {
+    margin: 0;
+    padding: 14px;
+    border-radius: 11px;
+    background: #f6f9f9;
+    color: #718184;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.doctor-service-modal .doctor-service-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid #edf1f1;
+}
+
+.doctor-service-modal .doctor-service-row-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.doctor-service-modal .doctor-service-row-info strong {
+    color: #294749;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.doctor-service-modal .doctor-service-row-info span {
+    color: #718184;
+    font-size: 13px;
+}
+
+.doctor-service-modal .doctor-service-row > strong {
+    flex: 0 0 auto;
+    color: #087f83;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.doctor-service-modal .doctor-service-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid #cfe8e6;
+    border-radius: 13px;
+    background: #eff9f8;
+    color: #315557;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.doctor-service-modal .doctor-service-total strong {
+    color: #087f83;
+    font-size: 19px;
+    white-space: nowrap;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .doctor-service-modal {
+        width: calc(100vw - 20px);
+
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+
+        border-radius: 16px;
+    }
+
+    .doctor-service-modal .doctor-modal-heading {
+        padding: 18px;
+        gap: 12px;
+    }
+
+    .doctor-service-modal .doctor-modal-heading h2 {
+        font-size: 18px;
+    }
+
+    .doctor-service-modal > form,
+    .doctor-service-modal > .doctor-state,
+    .doctor-service-modal > .doctor-service-list {
+        margin-left: 18px;
+        margin-right: 18px;
+    }
+
+    .doctor-service-modal > form {
+        padding-top: 18px;
+    }
+
+    .doctor-service-modal .doctor-modal-actions {
+        gap: 8px;
+    }
+
+    .doctor-service-modal .doctor-modal-actions button {
+        flex: 1;
+        padding: 10px 12px;
+    }
+
+    .doctor-service-modal .doctor-service-row {
+        align-items: flex-start;
+    }
+
+    .doctor-service-modal .doctor-service-total {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+    }
+}
+
+/* =========================================
+   DOCTOR - CONFIRMATION MODAL
+========================================= */
+
+.doctor-confirm-backdrop {
+    z-index: 1100;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.doctor-confirm-modal {
+    width: min(460px, calc(100vw - 32px));
+    max-width: 460px;
+    padding: 32px;
+    box-sizing: border-box;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    text-align: center;
+
+    background: #ffffff;
+    border: 1px solid #e3eeee;
+    border-radius: 22px;
+
+    box-shadow: 0 24px 80px rgba(15, 45, 50, 0.25);
+
+    animation: doctor-confirm-enter 0.2s ease-out;
+}
+
+.doctor-confirm-icon {
+    width: 66px;
+    height: 66px;
+
+    display: grid;
+    place-items: center;
+
+    margin-bottom: 20px;
+
+    border-radius: 20px;
+    background: #e8f7f5;
+    color: #087f83;
+}
+
+.doctor-confirm-modal h2 {
+    margin: 0 0 12px;
+
+    color: #173b3d;
+    font-size: 22px;
+    font-weight: 750;
+    line-height: 1.4;
+}
+
+.doctor-confirm-modal > p {
+    margin: 0;
+
+    color: #647779;
+    font-size: 14px;
+    line-height: 1.75;
+
+    overflow-wrap: anywhere;
+}
+
+.doctor-confirm-modal > p strong {
+    color: #294749;
+    font-weight: 750;
+}
+
+.doctor-confirm-note {
+    width: 100%;
+    box-sizing: border-box;
+
+    margin-top: 20px;
+    padding: 13px 15px;
+
+    border: 1px solid #e1eeee;
+    border-radius: 12px;
+
+    background: #f5fafa;
+
+    color: #607779;
+    font-size: 13px;
+    line-height: 1.65;
+    text-align: left;
+}
+
+.doctor-confirm-modal .doctor-confirm-actions {
+    width: 100%;
+    margin-top: 24px;
+    margin-bottom: 0;
+    padding-bottom: 0;
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.doctor-confirm-modal .doctor-confirm-actions button {
+    flex: 1;
+    min-width: 0;
+    min-height: 46px;
+}
+
+@keyframes doctor-confirm-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .doctor-confirm-modal {
+        padding: 24px 20px;
+        border-radius: 18px;
+    }
+
+    .doctor-confirm-modal h2 {
+        font-size: 20px;
+    }
+
+    .doctor-confirm-modal .doctor-confirm-actions {
+        flex-direction: column-reverse;
+    }
+
+    .doctor-confirm-modal .doctor-confirm-actions button {
+        width: 100%;
+        flex: auto;
+    }
+}

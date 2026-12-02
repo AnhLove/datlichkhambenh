@@ -11,6 +11,7 @@ import {
     Trash2,
     Printer,
     Plus,
+    X,
 } from 'lucide-react';
 
 import { getMedicalServices } from '../../services/medicalService';
@@ -29,14 +30,18 @@ import { unwrapData, unwrapList } from '../../utils/unwrap';
 import '../../styles/staff-portal.css';
 import './ReceptionPages.css';
 
-// Thu tại quầy: tiền mặt, chuyển khoản, thẻ. VNPay sẽ làm riêng sau.
 const COUNTER_METHODS = [
     { value: 1, label: 'Tiền mặt' },
     { value: 2, label: 'Chuyển khoản' },
     { value: 3, label: 'Thẻ' },
 ];
 
-const METHOD_LABEL = { 1: 'Tiền mặt', 2: 'Chuyển khoản', 3: 'Thẻ', 4: 'VNPay' };
+const METHOD_LABEL = {
+    1: 'Tiền mặt',
+    2: 'Chuyển khoản',
+    3: 'Thẻ',
+    4: 'VNPay',
+};
 
 const PAYMENT_STATUS = {
     1: { label: 'Chờ thanh toán', className: 'pending' },
@@ -52,12 +57,14 @@ function formatMoney(value) {
 
 function formatDate(value) {
     if (!value) return '—';
+
     const [year, month, day] = String(value).split('-');
     return year && month && day ? `${day}/${month}/${year}` : value;
 }
 
 function formatDateTime(value) {
     if (!value) return '—';
+
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return value;
 
@@ -70,7 +77,6 @@ function formatDateTime(value) {
     }).format(date);
 }
 
-// Danh sách dịch vụ công khai cần có trường id để gắn vào lịch hẹn
 function getServiceId(service) {
     return service?.id ?? service?.serviceId ?? null;
 }
@@ -83,6 +89,7 @@ function ReceptionBillingDetailPage() {
     const [appointment, setAppointment] = useState(null);
     const [services, setServices] = useState([]);
     const [payment, setPayment] = useState(null);
+
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
@@ -97,6 +104,7 @@ function ReceptionBillingDetailPage() {
     const [busy, setBusy] = useState(false);
     const [actionError, setActionError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
+    const [confirmDialog, setConfirmDialog] = useState(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -106,23 +114,22 @@ function ReceptionBillingDetailPage() {
                 const [dayResponse, serviceResponse, paymentResponse] = await Promise.all([
                     date ? fetchAllPages((page, size) => getAppointmentsByDate(date, page, size)) : Promise.resolve([]),
                     getAppointmentServices(appointmentUuid),
-                    // Lịch chưa có khoản thu thì backend báo lỗi, coi như chưa có
+                    // API trả lỗi khi lịch chưa có khoản thu.
                     getPaymentByAppointment(appointmentUuid).catch(() => null),
                 ]);
 
                 if (cancelled) return;
 
-                const found = dayResponse.find(
-                    (item) => String(item.uuid) === String(appointmentUuid)
-                );
+                const found = dayResponse.find((item) => String(item.uuid) === String(appointmentUuid));
 
                 setAppointment(found ?? null);
                 setServices(unwrapList(serviceResponse));
                 setPayment(paymentResponse ? unwrapData(paymentResponse) : null);
                 setError('');
             } catch (err) {
-                if (cancelled) return;
-                setError(err?.message || 'Không thể tải thông tin thu ngân.');
+                if (!cancelled) {
+                    setError(err?.message || 'Không thể tải thông tin thu ngân.');
+                }
             } finally {
                 if (!cancelled) setIsLoading(false);
             }
@@ -141,9 +148,15 @@ function ReceptionBillingDetailPage() {
         async function loadCatalog() {
             try {
                 const response = await getMedicalServices();
-                if (!cancelled) setCatalog(unwrapList(response));
+
+                if (!cancelled) {
+                    setCatalog(unwrapList(response));
+                    setCatalogError('');
+                }
             } catch (err) {
-                if (!cancelled) setCatalogError(err?.message || 'Không thể tải danh sách dịch vụ.');
+                if (!cancelled) {
+                    setCatalogError(err?.message || 'Không thể tải danh sách dịch vụ.');
+                }
             }
         }
 
@@ -170,18 +183,26 @@ function ReceptionBillingDetailPage() {
         return catalog
             .filter((service) => {
                 const id = getServiceId(service);
+
                 if (id == null || addedIds.has(Number(id))) return false;
+
                 return showAllServices || !department || service.departmentName === department;
             })
             .sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
     }, [catalog, addedIds, showAllServices, appointment]);
 
     const total = services.reduce((sum, item) => sum + Number(item.totalPrice ?? 0), 0);
+
     const paymentStatus = payment ? Number(payment.status) : null;
     const isPaid = paymentStatus === 2;
-    const isLocked = Boolean(payment); // đã có khoản thu thì không đổi dịch vụ nữa
+    const isLocked = Boolean(payment);
     const statusCode = Number(appointment?.status);
+
+    // Có thể thu ngân lịch CHECKED_IN hoặc COMPLETED.
     const isBillable = statusCode === 3 || statusCode === 4;
+
+    // Chỉ được sửa dịch vụ khi CHECKED_IN và chưa tạo khoản thu.
+    const canEditServices = statusCode === 3 && !isLocked;
 
     const run = async (task, successText) => {
         try {
@@ -193,8 +214,10 @@ function ReceptionBillingDetailPage() {
 
             setSuccessMessage(successText);
             reload();
+            return true;
         } catch (err) {
             setActionError(err?.message || 'Thao tác thất bại.');
+            return false;
         } finally {
             setBusy(false);
         }
@@ -213,7 +236,7 @@ function ReceptionBillingDetailPage() {
             return;
         }
 
-        await run(
+        const succeeded = await run(
             () =>
                 addAppointmentService({
                     appointmentUuid,
@@ -223,36 +246,55 @@ function ReceptionBillingDetailPage() {
             'Đã thêm dịch vụ vào lịch khám.'
         );
 
-        setSelectedServiceId('');
-        setQuantity('1');
+        if (succeeded) {
+            setSelectedServiceId('');
+            setQuantity('1');
+        }
     };
 
-    const handleRemoveService = async (item) => {
-        if (!window.confirm(`Xóa dịch vụ "${item.serviceName}" khỏi lịch khám?`)) return;
-
-        await run(
-            () => removeAppointmentService(appointmentUuid, item.serviceId),
-            'Đã xóa dịch vụ khỏi lịch khám.'
-        );
+    const askConfirm = ({ title, message, confirmText, action }) => {
+        setConfirmDialog({ title, message, confirmText, action });
     };
 
-    const handleCreatePayment = async () => {
-        const confirmed = window.confirm(
-            `Tạo khoản thu ${formatMoney(total)}? Sau khi tạo, không thể thêm hoặc xóa dịch vụ của lịch này.`
-        );
-
-        if (!confirmed) return;
-
-        await run(
-            () => createPayment(appointmentUuid, Number(method)),
-            'Đã tạo khoản thu. Hãy xác nhận khi đã nhận tiền.'
-        );
+    const handleRemoveService = (item) => {
+        askConfirm({
+            title: 'Xóa dịch vụ',
+            message: `Bạn có chắc muốn xóa dịch vụ "${item.serviceName}" khỏi lịch khám?`,
+            confirmText: 'Xóa dịch vụ',
+            action: () =>
+                run(() => removeAppointmentService(appointmentUuid, item.serviceId), 'Đã xóa dịch vụ khỏi lịch khám.'),
+        });
     };
 
-    const handleConfirmPayment = async () => {
-        if (!window.confirm(`Xác nhận đã nhận ${formatMoney(payment?.amount)} từ bệnh nhân?`)) return;
+    const handleCreatePayment = () => {
+        askConfirm({
+            title: 'Tạo khoản thu',
+            message: `Xác nhận tạo khoản thu ${formatMoney(total)}? Sau khi tạo, không thể thêm hoặc xóa dịch vụ của lịch này.`,
+            confirmText: 'Tạo khoản thu',
+            action: () =>
+                run(
+                    () => createPayment(appointmentUuid, Number(method)),
+                    'Đã tạo khoản thu. Hãy xác nhận khi đã nhận tiền.'
+                ),
+        });
+    };
 
-        await run(() => confirmPayment(appointmentUuid), 'Đã xác nhận thanh toán.');
+    const handleConfirmPayment = () => {
+        askConfirm({
+            title: 'Xác nhận thanh toán',
+            message: `Bạn xác nhận đã nhận ${formatMoney(payment?.amount)} từ bệnh nhân?`,
+            confirmText: 'Đã nhận tiền',
+            action: () => run(() => confirmPayment(appointmentUuid), 'Đã xác nhận thanh toán.'),
+        });
+    };
+
+    const executeConfirmAction = async () => {
+        if (busy || !confirmDialog) return;
+
+        const action = confirmDialog.action;
+        setConfirmDialog(null);
+
+        if (action) await action();
     };
 
     const backLink = `/reception/billing${date ? `?date=${date}` : ''}`;
@@ -330,12 +372,15 @@ function ReceptionBillingDetailPage() {
 
                         {successMessage && (
                             <p className="doctor-feedback doctor-feedback-success" role="status">
-                                <CheckCircle2 size={18} /> {successMessage}
+                                <CheckCircle2 size={18} />
+                                {successMessage}
                             </p>
                         )}
+
                         {actionError && (
                             <p className="doctor-feedback doctor-feedback-error" role="alert">
-                                <AlertCircle size={18} /> {actionError}
+                                <AlertCircle size={18} />
+                                {actionError}
                             </p>
                         )}
 
@@ -367,10 +412,14 @@ function ReceptionBillingDetailPage() {
                                                         type="button"
                                                         className="reception-icon-button"
                                                         onClick={() => handleRemoveService(item)}
-                                                        disabled={busy || isLocked}
+                                                        disabled={busy || !canEditServices}
                                                         aria-label={`Xóa ${item.serviceName}`}
                                                         title={
-                                                            isLocked ? 'Đã tạo khoản thu, không thể xóa' : 'Xóa dịch vụ'
+                                                            isLocked
+                                                                ? 'Đã tạo khoản thu, không thể xóa'
+                                                                : statusCode !== 3
+                                                                  ? 'Chỉ được xóa dịch vụ khi lịch đã check-in'
+                                                                  : 'Xóa dịch vụ'
                                                         }
                                                     >
                                                         <Trash2 size={16} />
@@ -394,7 +443,7 @@ function ReceptionBillingDetailPage() {
                             </div>
                         )}
 
-                        {!isLocked && isBillable && (
+                        {canEditServices && (
                             <form className="reception-add-service" onSubmit={handleAddService}>
                                 {catalogError && (
                                     <p className="doctor-feedback doctor-feedback-error" role="alert">
@@ -402,6 +451,7 @@ function ReceptionBillingDetailPage() {
                                         {catalogError}
                                     </p>
                                 )}
+
                                 {!catalogHasIds && (
                                     <p className="doctor-feedback doctor-feedback-error" role="alert">
                                         <AlertCircle size={17} />
@@ -607,7 +657,8 @@ function ReceptionBillingDetailPage() {
                             <div>
                                 <dt>Ngày khám</dt>
                                 <dd>
-                                    {formatDate(payment?.appointmentDate || appointment.appointmentDate)} ·{' '}
+                                    {formatDate(payment?.appointmentDate || appointment.appointmentDate)}
+                                    {' · '}
                                     {appointment.timeSlot}
                                 </dd>
                             </div>
@@ -656,9 +707,62 @@ function ReceptionBillingDetailPage() {
                     </article>
                 </section>
             )}
+
+            {confirmDialog && (
+                <div
+                    className="reception-modal-overlay"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && !busy) {
+                            setConfirmDialog(null);
+                        }
+                    }}
+                >
+                    <div
+                        className="reception-confirm-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="reception-confirm-title"
+                    >
+                        <button
+                            type="button"
+                            className="reception-confirm-close"
+                            aria-label="Đóng hộp thoại"
+                            onClick={() => !busy && setConfirmDialog(null)}
+                            disabled={busy}
+                        >
+                            <X size={19} />
+                        </button>
+
+                        <div className="reception-confirm-icon">
+                            <AlertCircle size={26} />
+                        </div>
+
+                        <h2 id="reception-confirm-title">{confirmDialog.title}</h2>
+                        <p>{confirmDialog.message}</p>
+
+                        <div className="reception-confirm-actions">
+                            <button
+                                type="button"
+                                className="reception-confirm-cancel"
+                                onClick={() => setConfirmDialog(null)}
+                                disabled={busy}
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="button"
+                                className="reception-confirm-submit"
+                                onClick={executeConfirmAction}
+                                disabled={busy}
+                            >
+                                {busy ? 'Đang xử lý...' : confirmDialog.confirmText}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </main>
     );
 }
 
 export default ReceptionBillingDetailPage;
-

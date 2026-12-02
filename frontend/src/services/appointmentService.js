@@ -3,9 +3,9 @@ import { buildQuery } from '../utils/paging';
 
 const API_BASE = '/appointment';
 
-export function getAvailableSlots(doctorUuid, date) {
+export function getAvailableSlots(departmentId, date) {
     const params = new URLSearchParams({
-        doctorUuid,
+        departmentId: String(departmentId),
         date,
     });
 

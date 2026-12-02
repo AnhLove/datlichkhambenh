@@ -10,8 +10,16 @@ export function confirmAppointment(appointmentUuid) {
     return apiPatch(`/appointment/${encodeURIComponent(appointmentUuid)}/confirm`);
 }
 
-export function checkInAppointment(appointmentUuid) {
-    return apiPatch(`/appointment/${encodeURIComponent(appointmentUuid)}/check-in`);
+export function checkInAppointment(appointmentUuid, doctorUuid) {
+    const params = new URLSearchParams({
+        doctorUuid: String(doctorUuid),
+    });
+
+    return apiPatch(`/appointment/${encodeURIComponent(appointmentUuid)}/check-in?${params.toString()}`);
+}
+
+export function getEligibleDoctorsForCheckIn(appointmentUuid) {
+    return apiGet(`/appointment/${encodeURIComponent(appointmentUuid)}/eligible-doctors`);
 }
 
 export function markNoShow(appointmentUuid) {

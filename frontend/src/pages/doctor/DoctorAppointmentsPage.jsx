@@ -10,7 +10,13 @@ import {
     Search,
     Stethoscope,
     X,
+    ClipboardList,
+    Plus,
 } from 'lucide-react';
+
+import { addServiceToAppointment, getAppointmentServices } from '../../services/appointmentServiceService';
+import { getMedicalServices } from '../../services/medicalService';
+import { unwrapData, unwrapList } from '../../utils/unwrap';
 import { getMyDoctorAppointments, completeAppointment } from '../../services/appointmentService';
 import { createExamReport, getMyDoctorExamReports } from '../../services/examReportService';
 import { fetchAllPages } from '../../utils/paging';
@@ -18,6 +24,7 @@ import { matchesCode, shortCode } from '../../utils/code';
 import { getTodayString } from '../../utils/date';
 import '../../styles/staff-portal.css';
 import './DoctorTabs.css';
+import './DoctorAppointmentServices.css';
 
 const STATUS_MAP = {
     1: { label: 'Chờ xác nhận', className: 'pending' },
@@ -71,6 +78,32 @@ function matchesTab(appointment, tab, today) {
     return true;
 }
 
+function extractMedicalServiceList(response) {
+    const data = unwrapData(response);
+
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.content)) return data.content;
+
+    return unwrapList(response);
+}
+
+function normalizeDepartmentName(value) {
+    return String(value ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/^khoa\s+/, '')
+        .trim();
+}
+
+function getDepartmentId(item) {
+    return item?.departmentId ?? item?.department?.id ?? item?.department?.departmentId ?? null;
+}
+
+function getDepartmentName(item) {
+    return item?.departmentName ?? item?.department?.name ?? item?.department?.departmentName ?? '';
+}
+
 function DoctorAppointmentsPage() {
     const [appointments, setAppointments] = useState([]);
     const [reports, setReports] = useState([]);
@@ -82,6 +115,16 @@ function DoctorAppointmentsPage() {
     const [statusFilter, setStatusFilter] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedAppointment, setSelectedAppointment] = useState(null);
+    const [selectedServiceAppointment, setSelectedServiceAppointment] = useState(null);
+    const [medicalServices, setMedicalServices] = useState([]);
+    const [appointmentServices, setAppointmentServices] = useState([]);
+    const [selectedServiceId, setSelectedServiceId] = useState('');
+    const [serviceQuantity, setServiceQuantity] = useState('1');
+
+    const [isLoadingServices, setIsLoadingServices] = useState(false);
+    const [isSubmittingService, setIsSubmittingService] = useState(false);
+    const [serviceError, setServiceError] = useState('');
+    const [serviceSuccess, setServiceSuccess] = useState('');
     const [diagnosis, setDiagnosis] = useState('');
     const [notes, setNotes] = useState('');
     const [formError, setFormError] = useState('');
@@ -89,6 +132,7 @@ function DoctorAppointmentsPage() {
     const [actionError, setActionError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [completingId, setCompletingId] = useState(null);
+    const [confirmAppointment, setConfirmAppointment] = useState(null);
 
     const today = getTodayString();
 
@@ -182,20 +226,21 @@ function DoctorAppointmentsPage() {
         if (value) setTab('all');
     };
 
-    const handleComplete = async (appointment) => {
+    const handleComplete = (appointment) => {
+        setActionError('');
+        setSuccessMessage('');
+        setConfirmAppointment(appointment);
+    };
+
+    const confirmCompleteAppointment = async () => {
+        const appointment = confirmAppointment;
         const id = appointment?.uuid;
 
         if (!id) {
             setActionError('Không tìm thấy mã lịch khám.');
+            setConfirmAppointment(null);
             return;
         }
-
-        const who = appointment.patientName ? ` của ${appointment.patientName}` : '';
-        const confirmed = window.confirm(
-            `Hoàn thành lịch khám #${shortCode(id)}${who}? Sau khi hoàn thành, bạn có thể lập báo cáo khám. Thao tác này không thể hoàn tác.`
-        );
-
-        if (!confirmed) return;
 
         try {
             setCompletingId(id);
@@ -204,11 +249,15 @@ function DoctorAppointmentsPage() {
 
             await completeAppointment(id);
 
+            setConfirmAppointment(null);
+
             setSuccessMessage(`Đã hoàn thành lịch khám #${shortCode(id)}. Bạn có thể tạo báo cáo khám ngay bây giờ.`);
+
             setIsLoading(true);
             setReloadKey((key) => key + 1);
         } catch (err) {
             setActionError(err?.message || 'Không thể hoàn thành lịch khám.');
+            setConfirmAppointment(null);
         } finally {
             setCompletingId(null);
         }
@@ -271,6 +320,106 @@ function DoctorAppointmentsPage() {
             setFormError(err?.message || 'Không thể tạo báo cáo khám.');
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    const openServiceModal = async (appointment) => {
+        setSelectedServiceAppointment(appointment);
+        setSelectedServiceId('');
+        setServiceQuantity('1');
+        setAppointmentServices([]);
+        setServiceError('');
+        setServiceSuccess('');
+        setIsLoadingServices(true);
+
+        try {
+            const [serviceResponse, appointmentServiceResponse] = await Promise.all([
+                getMedicalServices(),
+                getAppointmentServices(appointment.uuid),
+            ]);
+
+            setMedicalServices(extractMedicalServiceList(serviceResponse));
+            setAppointmentServices(unwrapList(appointmentServiceResponse));
+        } catch (err) {
+            setServiceError(err?.message || 'Không thể tải danh sách dịch vụ.');
+        } finally {
+            setIsLoadingServices(false);
+        }
+    };
+
+    const closeServiceModal = () => {
+        if (isSubmittingService) return;
+
+        setSelectedServiceAppointment(null);
+        setServiceError('');
+        setServiceSuccess('');
+    };
+
+    const filteredMedicalServices = useMemo(() => {
+        if (!selectedServiceAppointment) return [];
+
+        const appointmentDepartmentId = getDepartmentId(selectedServiceAppointment);
+
+        const appointmentDepartmentName = normalizeDepartmentName(getDepartmentName(selectedServiceAppointment));
+
+        return medicalServices.filter((service) => {
+            const serviceDepartmentId = getDepartmentId(service);
+
+            // Nếu cả lịch khám và dịch vụ đều có departmentId,
+            // ưu tiên so sánh ID.
+            if (appointmentDepartmentId != null && serviceDepartmentId != null) {
+                return String(appointmentDepartmentId) === String(serviceDepartmentId);
+            }
+
+            // Nếu DTO chỉ có tên khoa thì so sánh tên khoa.
+            const serviceDepartmentName = normalizeDepartmentName(getDepartmentName(service));
+
+            return (
+                appointmentDepartmentName &&
+                serviceDepartmentName &&
+                appointmentDepartmentName === serviceDepartmentName
+            );
+        });
+    }, [medicalServices, selectedServiceAppointment]);
+
+    const handleAddService = async (event) => {
+        event.preventDefault();
+
+        const appointmentUuid = selectedServiceAppointment?.uuid;
+        const serviceId = Number(selectedServiceId);
+        const quantity = Number(serviceQuantity);
+
+        if (!appointmentUuid) {
+            setServiceError('Không tìm thấy mã lịch khám.');
+            return;
+        }
+
+        if (!Number.isSafeInteger(serviceId) || serviceId <= 0) {
+            setServiceError('Vui lòng chọn dịch vụ y tế.');
+            return;
+        }
+
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
+            setServiceError('Số lượng phải từ 1 đến 999.');
+            return;
+        }
+
+        try {
+            setIsSubmittingService(true);
+            setServiceError('');
+            setServiceSuccess('');
+
+            await addServiceToAppointment({ appointmentUuid, serviceId, quantity });
+
+            const response = await getAppointmentServices(appointmentUuid);
+            setAppointmentServices(unwrapList(response));
+            setServiceSuccess('Đã thêm dịch vụ vào lịch khám.');
+            setSelectedServiceId('');
+            setServiceQuantity('1');
+        } catch (err) {
+            setServiceError(err?.message || 'Không thể thêm dịch vụ.');
+        } finally {
+            setIsSubmittingService(false);
         }
     };
 
@@ -465,6 +614,15 @@ function DoctorAppointmentsPage() {
                                         <div className="doctor-appointment-actions">
                                             <button
                                                 type="button"
+                                                className="doctor-secondary-button"
+                                                onClick={() => openServiceModal(appointment)}
+                                                disabled={completingId !== null}
+                                            >
+                                                <ClipboardList size={16} />
+                                                Thêm dịch vụ
+                                            </button>
+                                            <button
+                                                type="button"
                                                 className="doctor-primary-button"
                                                 onClick={() => handleComplete(appointment)}
                                                 disabled={completingId !== null}
@@ -500,6 +658,232 @@ function DoctorAppointmentsPage() {
                     </div>
                 )}
             </section>
+
+            {selectedServiceAppointment && (
+                <div
+                    className="doctor-modal-backdrop"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) closeServiceModal();
+                    }}
+                >
+                    <section
+                        className="doctor-modal doctor-service-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="doctor-service-title"
+                    >
+                        <div className="doctor-modal-heading">
+                            <div>
+                                <span className="doctor-page-eyebrow">
+                                    <ClipboardList size={15} /> DỊCH VỤ Y TẾ
+                                </span>
+                                <h2 id="doctor-service-title">
+                                    Thêm dịch vụ #{shortCode(selectedServiceAppointment.uuid)}
+                                </h2>
+                                {selectedServiceAppointment.patientName && (
+                                    <p>Bệnh nhân: {selectedServiceAppointment.patientName}</p>
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                className="doctor-modal-close"
+                                onClick={closeServiceModal}
+                                disabled={isSubmittingService}
+                                aria-label="Đóng"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        {isLoadingServices ? (
+                            <div className="doctor-state" role="status">
+                                <span className="doctor-spinner" />
+                                <h3>Đang tải dịch vụ</h3>
+                            </div>
+                        ) : (
+                            <>
+                                <form onSubmit={handleAddService}>
+                                    <label className="doctor-form-field">
+                                        <span>
+                                            Chọn dịch vụ <b>*</b>
+                                        </span>
+                                        <select
+                                            value={selectedServiceId}
+                                            onChange={(event) => setSelectedServiceId(event.target.value)}
+                                            required
+                                            disabled={isSubmittingService}
+                                        >
+                                            <option value="">-- Chọn dịch vụ --</option>
+                                            {filteredMedicalServices.map((service) => {
+                                                const alreadyAdded = appointmentServices.some(
+                                                    (item) => Number(item.serviceId) === Number(service.id)
+                                                );
+                                                return (
+                                                    <option key={service.id} value={service.id} disabled={alreadyAdded}>
+                                                        {service.name} —{' '}
+                                                        {Number(service.price || 0).toLocaleString('vi-VN')} đ
+                                                        {alreadyAdded ? ' (Đã thêm)' : ''}
+                                                    </option>
+                                                );
+                                            })}
+                                        </select>
+                                        {filteredMedicalServices.length === 0 && !isLoadingServices && (
+                                            <small className="doctor-service-empty-hint">
+                                                Không có dịch vụ thuộc khoa của lịch khám này.
+                                            </small>
+                                        )}
+                                    </label>
+
+                                    <label className="doctor-form-field">
+                                        <span>
+                                            Số lượng <b>*</b>
+                                        </span>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            max="999"
+                                            step="1"
+                                            value={serviceQuantity}
+                                            onChange={(event) => setServiceQuantity(event.target.value)}
+                                            required
+                                            disabled={isSubmittingService}
+                                        />
+                                    </label>
+
+                                    {serviceError && (
+                                        <p className="doctor-feedback doctor-feedback-error" role="alert">
+                                            <AlertCircle size={17} /> {serviceError}
+                                        </p>
+                                    )}
+                                    {serviceSuccess && (
+                                        <p className="doctor-feedback doctor-feedback-success" role="status">
+                                            <CheckCircle2 size={17} /> {serviceSuccess}
+                                        </p>
+                                    )}
+
+                                    <div className="doctor-modal-actions">
+                                        <button
+                                            type="button"
+                                            className="doctor-secondary-button"
+                                            onClick={closeServiceModal}
+                                            disabled={isSubmittingService}
+                                        >
+                                            Đóng
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            className="doctor-primary-button"
+                                            disabled={
+                                                isSubmittingService ||
+                                                filteredMedicalServices.length === 0 ||
+                                                !selectedServiceId
+                                            }
+                                        >
+                                            <Plus size={16} />
+                                            {isSubmittingService ? 'Đang thêm...' : 'Thêm dịch vụ'}
+                                        </button>
+                                    </div>
+                                </form>
+
+                                <div className="doctor-service-list">
+                                    <h3>Dịch vụ đã thêm</h3>
+                                    {appointmentServices.length === 0 ? (
+                                        <p>Chưa có dịch vụ nào được thêm vào lịch khám.</p>
+                                    ) : (
+                                        appointmentServices.map((service) => (
+                                            <div className="doctor-service-row" key={service.serviceId}>
+                                                <div className="doctor-service-row-info">
+                                                    <strong>{service.serviceName}</strong>
+                                                    <span>
+                                                        {Number(service.priceAtTime || 0).toLocaleString('vi-VN')} đ
+                                                        {' × '}
+                                                        {service.quantity}
+                                                    </span>
+                                                </div>
+                                                <strong>
+                                                    {Number(service.totalPrice || 0).toLocaleString('vi-VN')} đ
+                                                </strong>
+                                            </div>
+                                        ))
+                                    )}
+                                    <div className="doctor-service-total">
+                                        <span>Tổng tiền dịch vụ</span>
+                                        <strong>
+                                            {appointmentServices
+                                                .reduce((total, service) => total + Number(service.totalPrice || 0), 0)
+                                                .toLocaleString('vi-VN')}{' '}
+                                            đ
+                                        </strong>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                    </section>
+                </div>
+            )}
+
+            {confirmAppointment && (
+                <div
+                    className="doctor-modal-backdrop doctor-confirm-backdrop"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && completingId === null) {
+                            setConfirmAppointment(null);
+                        }
+                    }}
+                >
+                    <section
+                        className="doctor-modal doctor-confirm-modal"
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="doctor-confirm-title"
+                        aria-describedby="doctor-confirm-description"
+                    >
+                        <div className="doctor-confirm-icon">
+                            <CheckCircle2 size={30} />
+                        </div>
+
+                        <h2 id="doctor-confirm-title">Hoàn thành lượt khám?</h2>
+
+                        <p id="doctor-confirm-description">
+                            Bạn đang xác nhận hoàn thành lịch khám{' '}
+                            <strong>#{shortCode(confirmAppointment.uuid)}</strong>
+                            {confirmAppointment.patientName && (
+                                <>
+                                    {' '}
+                                    của bệnh nhân <strong>{confirmAppointment.patientName}</strong>
+                                </>
+                            )}
+                            .
+                        </p>
+
+                        <div className="doctor-confirm-note">
+                            Sau khi hoàn thành, bạn có thể tạo báo cáo khám cho bệnh nhân. Thao tác này không thể hoàn
+                            tác.
+                        </div>
+
+                        <div className="doctor-modal-actions doctor-confirm-actions">
+                            <button
+                                type="button"
+                                className="doctor-secondary-button"
+                                onClick={() => setConfirmAppointment(null)}
+                                disabled={completingId !== null}
+                            >
+                                Quay lại
+                            </button>
+
+                            <button
+                                type="button"
+                                className="doctor-primary-button"
+                                onClick={confirmCompleteAppointment}
+                                disabled={completingId !== null}
+                            >
+                                <CheckCircle2 size={17} />
+                                {completingId !== null ? 'Đang xử lý...' : 'Xác nhận hoàn thành'}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            )}
 
             {selectedAppointment && (
                 <div
@@ -591,4 +975,3 @@ function DoctorAppointmentsPage() {
 }
 
 export default DoctorAppointmentsPage;
-

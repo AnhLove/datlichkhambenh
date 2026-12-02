@@ -5,6 +5,7 @@ import { getDepartments } from '../../services/departmentService';
 import { createDoctor, deleteDoctor, searchDoctors, updateDoctor } from '../../services/doctorService';
 import { getUserByUuid } from '../../services/userService';
 import { unwrapData, unwrapList } from '../../utils/unwrap';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 
 import './AdminPage.css';
 
@@ -26,9 +27,17 @@ const EMPTY_FORM = {
 
 function validateForm(form) {
     if (!form.fullName.trim()) return 'Họ tên không được để trống.';
-    if (form.fullName.trim().length > 150) return 'Họ tên không được vượt quá 150 ký tự.';
-    if (!PHONE_PATTERN.test(form.phone.trim())) return 'Số điện thoại không đúng định dạng (VD: 0912345678).';
-    if (!EMAIL_PATTERN.test(form.email.trim())) return 'Email không đúng định dạng.';
+    if (form.fullName.trim().length > 150) {
+        return 'Họ tên không được vượt quá 150 ký tự.';
+    }
+
+    if (!PHONE_PATTERN.test(form.phone.trim())) {
+        return 'Số điện thoại không đúng định dạng (VD: 0912345678).';
+    }
+
+    if (!EMAIL_PATTERN.test(form.email.trim())) {
+        return 'Email không đúng định dạng.';
+    }
 
     if (form.mode === 'create' && (form.password.length < 8 || form.password.length > 72)) {
         return 'Mật khẩu phải từ 8 đến 72 ký tự.';
@@ -42,7 +51,10 @@ function validateForm(form) {
         }
     }
 
-    if (form.bio.length > 1000) return 'Giới thiệu không được vượt quá 1000 ký tự.';
+    if (form.bio.length > 1000) {
+        return 'Giới thiệu không được vượt quá 1000 ký tự.';
+    }
+
     return '';
 }
 
@@ -55,6 +67,7 @@ function AdminDoctorsPage() {
     const [keyword, setKeyword] = useState('');
     const [departmentFilter, setDepartmentFilter] = useState('all');
     const [deletingUuid, setDeletingUuid] = useState(null);
+    const [confirmDoctor, setConfirmDoctor] = useState(null);
     const [form, setForm] = useState(null);
     const [formError, setFormError] = useState('');
     const [saving, setSaving] = useState(false);
@@ -71,12 +84,15 @@ function AdminDoctorsPage() {
                     searchDoctors('', ''),
                     getDepartments(),
                 ]);
+
                 if (cancelled) return;
+
                 setDoctors(unwrapList(doctorResponse));
                 setDepartments(unwrapList(departmentResponse));
                 setLoadError('');
             } catch (err) {
                 if (cancelled) return;
+
                 setLoadError(err.message || 'Không thể tải danh sách bác sĩ.');
             } finally {
                 if (!cancelled) setLoading(false);
@@ -94,16 +110,23 @@ function AdminDoctorsPage() {
         if (!form) return undefined;
 
         const handleKeyDown = (event) => {
-            if (event.key === 'Escape' && !saving) setForm(null);
+            if (event.key === 'Escape' && !saving) {
+                setForm(null);
+            }
         };
 
         window.addEventListener('keydown', handleKeyDown);
+
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [form, saving]);
 
     const setField = (name) => (event) => {
         const { value } = event.target;
-        setForm((prev) => ({ ...prev, [name]: value }));
+
+        setForm((prev) => ({
+            ...prev,
+            [name]: value,
+        }));
     };
 
     const handleRefresh = () => {
@@ -121,6 +144,7 @@ function AdminDoctorsPage() {
         const departmentId = departments.find((item) => item.name === doctor.departmentName)?.id ?? '';
 
         setFormError('');
+
         setForm({
             ...EMPTY_FORM,
             mode: 'edit',
@@ -134,13 +158,20 @@ function AdminDoctorsPage() {
 
         try {
             const user = unwrapData(await getUserByUuid(doctor.uuid));
+
             setForm((prev) =>
                 prev && prev.uuid === doctor.uuid
-                    ? { ...prev, phone: user?.phone ?? '', email: user?.email ?? '', loadingUser: false }
+                    ? {
+                          ...prev,
+                          phone: user?.phone ?? '',
+                          email: user?.email ?? '',
+                          loadingUser: false,
+                      }
                     : prev
             );
         } catch (err) {
             setForm((prev) => (prev && prev.uuid === doctor.uuid ? { ...prev, loadingUser: false } : prev));
+
             setFormError(err.message || 'Không thể tải thông tin liên hệ của bác sĩ.');
         }
     };
@@ -149,6 +180,7 @@ function AdminDoctorsPage() {
         event.preventDefault();
 
         const message = validateForm(form);
+
         if (message) {
             setFormError(message);
             return;
@@ -168,13 +200,21 @@ function AdminDoctorsPage() {
 
         try {
             if (form.mode === 'create') {
-                await createDoctor({ ...payload, password: form.password });
+                await createDoctor({
+                    ...payload,
+                    password: form.password,
+                });
             } else {
-                await updateDoctor({ ...payload, uuid: form.uuid });
+                await updateDoctor({
+                    ...payload,
+                    uuid: form.uuid,
+                });
             }
 
             setForm(null);
+
             setNotice(form.mode === 'create' ? 'Đã thêm bác sĩ.' : 'Đã lưu thay đổi.');
+
             reload();
         } catch (err) {
             setFormError(err.message || 'Không thể lưu thông tin bác sĩ.');
@@ -183,21 +223,29 @@ function AdminDoctorsPage() {
         }
     };
 
-    const handleDelete = async (doctor) => {
-        const confirmed = window.confirm(
-            `Xóa bác sĩ "${doctor.fullName}"? Nếu bác sĩ đã có lịch hẹn, nên khóa tài khoản ở trang Tài khoản thay vì xóa.`
-        );
-        if (!confirmed) return;
+    // Mở hộp thoại xác nhận, chưa gọi API xóa
+    const handleDelete = (doctor) => {
+        setConfirmDoctor(doctor);
+    };
+
+    // Chỉ thực hiện xóa sau khi người dùng xác nhận
+    const confirmDeleteDoctor = async () => {
+        if (!confirmDoctor) return;
+
+        const doctor = confirmDoctor;
 
         setDeletingUuid(doctor.uuid);
         setLoadError('');
 
         try {
             await deleteDoctor(doctor.uuid);
+
             setNotice('Đã xóa bác sĩ.');
+            setConfirmDoctor(null);
             reload();
         } catch (err) {
             setNotice('');
+
             setLoadError(err.message || 'Không thể xóa bác sĩ.');
         } finally {
             setDeletingUuid(null);
@@ -205,8 +253,12 @@ function AdminDoctorsPage() {
     };
 
     const normalizedKeyword = keyword.trim().toLowerCase();
+
     const visibleDoctors = doctors.filter((doctor) => {
-        if (departmentFilter !== 'all' && doctor.departmentName !== departmentFilter) return false;
+        if (departmentFilter !== 'all' && doctor.departmentName !== departmentFilter) {
+            return false;
+        }
+
         return (doctor.fullName || '').toLowerCase().includes(normalizedKeyword);
     });
 
@@ -239,6 +291,7 @@ function AdminDoctorsPage() {
                     <span>Chuyên khoa</span>
                     <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
                         <option value="all">Tất cả</option>
+
                         {departments.map((department) => (
                             <option key={department.id} value={department.name}>
                                 {department.name}
@@ -281,16 +334,20 @@ function AdminDoctorsPage() {
                                     <th className="admin-col-actions">Thao tác</th>
                                 </tr>
                             </thead>
+
                             <tbody>
                                 {visibleDoctors.map((doctor) => (
                                     <tr key={doctor.uuid}>
                                         <td>
                                             <strong>{doctor.fullName}</strong>
                                         </td>
+
                                         <td>{doctor.departmentName || '—'}</td>
+
                                         <td>
                                             {doctor.yearsExperience == null ? '—' : `${doctor.yearsExperience} năm`}
                                         </td>
+
                                         <td className="admin-col-actions">
                                             <button
                                                 type="button"
@@ -333,6 +390,7 @@ function AdminDoctorsPage() {
                     >
                         <div className="admin-modal__header">
                             <h2 id="doctor-modal-title">{form.mode === 'edit' ? 'Sửa bác sĩ' : 'Thêm bác sĩ'}</h2>
+
                             <button
                                 type="button"
                                 className="admin-icon-btn"
@@ -395,6 +453,7 @@ function AdminDoctorsPage() {
                             <span>Chuyên khoa</span>
                             <select value={form.departmentId} onChange={setField('departmentId')}>
                                 <option value="">Chọn khoa</option>
+
                                 {departments.map((department) => (
                                     <option key={department.id} value={String(department.id)}>
                                         {department.name}
@@ -429,6 +488,7 @@ function AdminDoctorsPage() {
                             <button type="button" className="admin-btn" onClick={() => setForm(null)} disabled={saving}>
                                 Hủy
                             </button>
+
                             <button
                                 type="submit"
                                 className="admin-btn admin-btn-primary"
@@ -440,6 +500,20 @@ function AdminDoctorsPage() {
                     </form>
                 </div>
             )}
+
+            <ConfirmDialog
+                open={Boolean(confirmDoctor)}
+                title="Xác nhận xóa bác sĩ"
+                message={
+                    confirmDoctor
+                        ? `Xóa bác sĩ "${confirmDoctor.fullName}"? Nếu bác sĩ đã có lịch hẹn, nên khóa tài khoản ở trang Tài khoản thay vì xóa.`
+                        : ''
+                }
+                confirmText="Xóa bác sĩ"
+                cancelText="Hủy"
+                onCancel={() => setConfirmDoctor(null)}
+                onConfirm={confirmDeleteDoctor}
+            />
         </section>
     );
 }

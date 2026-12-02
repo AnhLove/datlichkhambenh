@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 
 import { getDepartments } from '../../services/departmentService';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import {
     createMedicalService,
     deleteMedicalService,
@@ -12,7 +13,13 @@ import { unwrapList } from '../../utils/unwrap';
 
 import './AdminPage.css';
 
-const EMPTY_FORM = { id: null, departmentId: '', name: '', price: '', description: '' };
+const EMPTY_FORM = {
+    id: null,
+    departmentId: '',
+    name: '',
+    price: '',
+    description: '',
+};
 
 const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')} ₫`;
 
@@ -21,10 +28,19 @@ function validateForm(form) {
 
     if (!form.departmentId) return 'Vui lòng chọn khoa.';
     if (!name) return 'Tên dịch vụ không được để trống.';
-    if (name.length > 150) return 'Tên dịch vụ không được vượt quá 150 ký tự.';
-    if (!/^\d+$/.test(String(form.price).trim())) return 'Giá dịch vụ phải là số nguyên không âm.';
-    if (Number(form.price) > 999999999999) return 'Giá dịch vụ vượt quá giới hạn cho phép.';
-    if (form.description.length > 500) return 'Mô tả không được vượt quá 500 ký tự.';
+    if (name.length > 150) {
+        return 'Tên dịch vụ không được vượt quá 150 ký tự.';
+    }
+    if (!/^\d+$/.test(String(form.price).trim())) {
+        return 'Giá dịch vụ phải là số nguyên không âm.';
+    }
+    if (Number(form.price) > 999999999999) {
+        return 'Giá dịch vụ vượt quá giới hạn cho phép.';
+    }
+    if (form.description.length > 500) {
+        return 'Mô tả không được vượt quá 500 ký tự.';
+    }
+
     return '';
 }
 
@@ -40,6 +56,7 @@ function AdminMedicalServicesPage() {
     const [formError, setFormError] = useState('');
     const [saving, setSaving] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
+    const [confirmService, setConfirmService] = useState(null);
 
     const reload = () => setReloadKey((key) => key + 1);
 
@@ -52,15 +69,20 @@ function AdminMedicalServicesPage() {
                     getMedicalServices(),
                     getDepartments(),
                 ]);
+
                 if (cancelled) return;
+
                 setServices(unwrapList(serviceResponse));
                 setDepartments(unwrapList(departmentResponse));
                 setLoadError('');
             } catch (err) {
                 if (cancelled) return;
+
                 setLoadError(err.message || 'Không thể tải danh sách dịch vụ y tế.');
             } finally {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         }
 
@@ -75,11 +97,16 @@ function AdminMedicalServicesPage() {
         if (!form) return undefined;
 
         const handleKeyDown = (event) => {
-            if (event.key === 'Escape' && !saving) setForm(null);
+            if (event.key === 'Escape' && !saving) {
+                setForm(null);
+            }
         };
 
         window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
+
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+        };
     }, [form, saving]);
 
     const getDepartmentName = (service) =>
@@ -114,6 +141,7 @@ function AdminMedicalServicesPage() {
         event.preventDefault();
 
         const message = validateForm(form);
+
         if (message) {
             setFormError(message);
             return;
@@ -138,6 +166,7 @@ function AdminMedicalServicesPage() {
 
             setForm(null);
             setNotice(form.id ? 'Đã lưu thay đổi.' : 'Đã thêm dịch vụ y tế.');
+
             reload();
         } catch (err) {
             setFormError(err.message || 'Không thể lưu dịch vụ y tế.');
@@ -146,28 +175,39 @@ function AdminMedicalServicesPage() {
         }
     };
 
-    const handleDelete = async (service) => {
-        const confirmed = window.confirm(
-            `Xóa dịch vụ "${service.name}"? Nếu dịch vụ đã được dùng trong lịch khám, hệ thống có thể từ chối.`
-        );
-        if (!confirmed) return;
+    // Mở dialog xác nhận, chưa gọi API xóa
+    const handleDelete = (service) => {
+        setConfirmService(service);
+    };
+
+    // Chỉ gọi API khi người dùng xác nhận
+    const confirmDeleteService = async () => {
+        if (!confirmService) return;
+
+        const service = confirmService;
 
         setDeletingId(service.id);
         setLoadError('');
 
         try {
             await deleteMedicalService(service.id);
+
             setNotice('Đã xóa dịch vụ y tế.');
+            setConfirmService(null);
+
             reload();
         } catch (err) {
             setNotice('');
             setLoadError(err.message || 'Không thể xóa dịch vụ y tế.');
+
+            setConfirmService(null);
         } finally {
             setDeletingId(null);
         }
     };
 
     const normalizedKeyword = keyword.trim().toLowerCase();
+
     const visibleServices = services.filter((service) =>
         (service.name || '').toLowerCase().includes(normalizedKeyword)
     );
@@ -232,15 +272,20 @@ function AdminMedicalServicesPage() {
                                     <th className="admin-col-actions">Thao tác</th>
                                 </tr>
                             </thead>
+
                             <tbody>
                                 {visibleServices.map((service) => (
                                     <tr key={service.id}>
                                         <td>
                                             <strong>{service.name}</strong>
                                         </td>
+
                                         <td>{getDepartmentName(service)}</td>
+
                                         <td>{formatMoney(service.price)}</td>
+
                                         <td className="admin-muted">{service.description || '—'}</td>
+
                                         <td className="admin-col-actions">
                                             <button
                                                 type="button"
@@ -283,6 +328,7 @@ function AdminMedicalServicesPage() {
                     >
                         <div className="admin-modal__header">
                             <h2 id="service-modal-title">{form.id ? 'Sửa dịch vụ y tế' : 'Thêm dịch vụ y tế'}</h2>
+
                             <button
                                 type="button"
                                 className="admin-icon-btn"
@@ -296,11 +342,18 @@ function AdminMedicalServicesPage() {
 
                         <label className="admin-field">
                             <span>Khoa</span>
+
                             <select
                                 value={form.departmentId}
-                                onChange={(event) => setForm((prev) => ({ ...prev, departmentId: event.target.value }))}
+                                onChange={(event) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        departmentId: event.target.value,
+                                    }))
+                                }
                             >
                                 <option value="">Chọn khoa</option>
+
                                 {departments.map((department) => (
                                     <option key={department.id} value={String(department.id)}>
                                         {department.name}
@@ -311,32 +364,50 @@ function AdminMedicalServicesPage() {
 
                         <label className="admin-field">
                             <span>Tên dịch vụ</span>
+
                             <input
                                 type="text"
                                 value={form.name}
                                 maxLength={150}
                                 autoFocus
-                                onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
+                                onChange={(event) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        name: event.target.value,
+                                    }))
+                                }
                             />
                         </label>
 
                         <label className="admin-field">
                             <span>Giá (₫)</span>
+
                             <input
                                 type="number"
                                 min={0}
                                 value={form.price}
-                                onChange={(event) => setForm((prev) => ({ ...prev, price: event.target.value }))}
+                                onChange={(event) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        price: event.target.value,
+                                    }))
+                                }
                             />
                         </label>
 
                         <label className="admin-field">
                             <span>Mô tả</span>
+
                             <textarea
                                 rows={3}
                                 value={form.description}
                                 maxLength={500}
-                                onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
+                                onChange={(event) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        description: event.target.value,
+                                    }))
+                                }
                             />
                         </label>
 
@@ -350,6 +421,7 @@ function AdminMedicalServicesPage() {
                             <button type="button" className="admin-btn" onClick={() => setForm(null)} disabled={saving}>
                                 Hủy
                             </button>
+
                             <button type="submit" className="admin-btn admin-btn-primary" disabled={saving}>
                                 {saving ? 'Đang lưu...' : 'Lưu'}
                             </button>
@@ -357,6 +429,20 @@ function AdminMedicalServicesPage() {
                     </form>
                 </div>
             )}
+
+            <ConfirmDialog
+                open={Boolean(confirmService)}
+                title="Xác nhận xóa dịch vụ"
+                message={
+                    confirmService
+                        ? `Xóa dịch vụ "${confirmService.name}"? Nếu dịch vụ đã được dùng trong lịch khám, hệ thống có thể từ chối.`
+                        : ''
+                }
+                confirmText="Xóa dịch vụ"
+                cancelText="Hủy"
+                onCancel={() => setConfirmService(null)}
+                onConfirm={confirmDeleteService}
+            />
         </section>
     );
 }

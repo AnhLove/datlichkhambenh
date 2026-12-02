@@ -13,8 +13,11 @@ import {
     Search,
     X,
 } from 'lucide-react';
+
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import {
     getAppointmentsByDate,
+    getEligibleDoctorsForCheckIn,
     confirmAppointment,
     checkInAppointment,
     markNoShow,
@@ -23,6 +26,7 @@ import {
 import { fetchAllPages } from '../../utils/paging';
 import { matchesCode, shortCode } from '../../utils/code';
 import { getTodayString } from '../../utils/date';
+
 import '../../styles/staff-portal.css';
 import './ReceptionPages.css';
 
@@ -36,18 +40,28 @@ const STATUS_MAP = {
 };
 
 function getStatus(status) {
-    return STATUS_MAP[Number(status)] || { label: 'Không xác định', className: 'unknown' };
+    return (
+        STATUS_MAP[Number(status)] || {
+            label: 'Không xác định',
+            className: 'unknown',
+        }
+    );
 }
 
 function formatCheckIn(value) {
     if (!value) return '—';
+
     const date = new Date(value);
+
     if (Number.isNaN(date.getTime())) return value;
 
-    return new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(date);
+    return new Intl.DateTimeFormat('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+    }).format(date);
 }
 
-// Khung giờ có dạng "08:00-08:30". Chỉ cho đánh dấu "không đến" khi giờ bắt đầu đã qua.
+// Chỉ cho đánh dấu "không đến" khi giờ bắt đầu đã qua.
 function hasSlotStarted(appointment) {
     const date = appointment.appointmentDate;
     const start = String(appointment.timeSlot ?? '')
@@ -57,6 +71,7 @@ function hasSlotStarted(appointment) {
     if (!date || !/^\d{2}:\d{2}$/.test(start)) return false;
 
     const startTime = new Date(`${date}T${start}:00`);
+
     if (Number.isNaN(startTime.getTime())) return false;
 
     return startTime <= new Date();
@@ -66,28 +81,56 @@ function uniqueSorted(values) {
     return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
 }
 
+// Chuẩn hóa dữ liệu API bác sĩ đủ điều kiện.
+// Hỗ trợ API trả về mảng trực tiếp hoặc ApiResponse có trường data.
+function getDoctorList(response) {
+    if (Array.isArray(response)) return response;
+    if (Array.isArray(response?.data)) return response.data;
+    if (Array.isArray(response?.data?.data)) return response.data.data;
+
+    return [];
+}
+
 function ReceptionAppointmentsPage() {
     const [searchParams] = useSearchParams();
     const location = useLocation();
+
     const [date, setDate] = useState(() => {
         const fromUrl = searchParams.get('date') ?? '';
+
         return /^\d{4}-\d{2}-\d{2}$/.test(fromUrl) ? fromUrl : getTodayString();
     });
+
     const [appointments, setAppointments] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
+
     const [searchTerm, setSearchTerm] = useState('');
     const [doctorFilter, setDoctorFilter] = useState('all');
     const [departmentFilter, setDepartmentFilter] = useState('all');
     const [statusFilter, setStatusFilter] = useState('all');
+
     const [busyId, setBusyId] = useState(null);
     const [actionError, setActionError] = useState('');
     const [successMessage, setSuccessMessage] = useState(location.state?.message || '');
+
+    // Dialog xác nhận các thao tác lịch hẹn.
+    const [pendingAction, setPendingAction] = useState(null);
+
+    // Modal nhập lý do từ chối/hủy lịch.
     const [rejectTarget, setRejectTarget] = useState(null);
     const [rejectReason, setRejectReason] = useState('');
     const [rejectError, setRejectError] = useState('');
     const [isRejecting, setIsRejecting] = useState(false);
+
+    // Modal chọn bác sĩ khi check-in.
+    const [checkInTarget, setCheckInTarget] = useState(null);
+    const [eligibleDoctors, setEligibleDoctors] = useState([]);
+    const [selectedDoctorUuid, setSelectedDoctorUuid] = useState('');
+    const [isLoadingDoctors, setIsLoadingDoctors] = useState(false);
+    const [isCheckingIn, setIsCheckingIn] = useState(false);
+    const [checkInError, setCheckInError] = useState('');
 
     useEffect(() => {
         let cancelled = false;
@@ -95,14 +138,19 @@ function ReceptionAppointmentsPage() {
         async function loadAppointments() {
             try {
                 const response = await fetchAllPages((page, size) => getAppointmentsByDate(date, page, size));
+
                 if (cancelled) return;
+
                 setAppointments(response);
                 setError('');
             } catch (err) {
                 if (cancelled) return;
+
                 setError(err?.message || 'Không thể tải danh sách lịch hẹn.');
             } finally {
-                if (!cancelled) setIsLoading(false);
+                if (!cancelled) {
+                    setIsLoading(false);
+                }
             }
         }
 
@@ -114,6 +162,7 @@ function ReceptionAppointmentsPage() {
     }, [date, reloadKey]);
 
     const doctorOptions = useMemo(() => uniqueSorted(appointments.map((item) => item.doctorName)), [appointments]);
+
     const departmentOptions = useMemo(
         () => uniqueSorted(appointments.map((item) => item.departmentName)),
         [appointments]
@@ -124,8 +173,11 @@ function ReceptionAppointmentsPage() {
 
         return appointments.filter((item) => {
             const matchesDoctor = doctorFilter === 'all' || item.doctorName === doctorFilter;
+
             const matchesDepartment = departmentFilter === 'all' || item.departmentName === departmentFilter;
+
             const matchesStatus = statusFilter === 'all' || Number(item.status) === Number(statusFilter);
+
             const matchesSearch =
                 !keyword ||
                 matchesCode(item.uuid, keyword) ||
@@ -142,6 +194,7 @@ function ReceptionAppointmentsPage() {
     }, [appointments, doctorFilter, departmentFilter, statusFilter, searchTerm]);
 
     const pendingCount = appointments.filter((item) => Number(item.status) === 1).length;
+
     const waitingCount = appointments.filter((item) => Number(item.status) === 3).length;
 
     const reload = () => {
@@ -152,7 +205,9 @@ function ReceptionAppointmentsPage() {
 
     const handleDateChange = (event) => {
         const value = event.target.value;
+
         if (!value) return;
+
         setDate(value);
         setIsLoading(true);
         setError('');
@@ -160,7 +215,8 @@ function ReceptionAppointmentsPage() {
         setActionError('');
     };
 
-    const runAction = async (appointment, action, confirmText, successText) => {
+    // Mở ConfirmDialog, chưa gọi API ở bước này.
+    const runAction = (appointment, action, confirmText, successText) => {
         const id = appointment?.uuid;
 
         if (!id) {
@@ -168,19 +224,36 @@ function ReceptionAppointmentsPage() {
             return;
         }
 
-        if (!window.confirm(confirmText)) return;
+        setActionError('');
+        setSuccessMessage('');
+
+        setPendingAction({
+            id,
+            action,
+            confirmText,
+            successText,
+        });
+    };
+
+    // Chỉ gọi API khi người dùng xác nhận trong ConfirmDialog.
+    const confirmPendingAction = async () => {
+        if (!pendingAction?.id || !pendingAction.action) return;
+
+        const currentAction = pendingAction;
 
         try {
-            setBusyId(id);
+            setBusyId(currentAction.id);
             setActionError('');
             setSuccessMessage('');
 
-            await action(id);
+            await currentAction.action(currentAction.id);
 
-            setSuccessMessage(successText);
+            setSuccessMessage(currentAction.successText);
+            setPendingAction(null);
             reload();
         } catch (err) {
             setActionError(err?.message || 'Thao tác thất bại.');
+            setPendingAction(null);
         } finally {
             setBusyId(null);
         }
@@ -196,13 +269,89 @@ function ReceptionAppointmentsPage() {
             `Đã xác nhận lịch khám #${shortCode(appointment.uuid)}.`
         );
 
-    const handleCheckIn = (appointment) =>
-        runAction(
-            appointment,
-            checkInAppointment,
-            `Check-in cho lịch khám #${shortCode(appointment.uuid)}${who(appointment)}?`,
-            `Đã check-in lịch khám #${shortCode(appointment.uuid)}. Bệnh nhân đang chờ khám.`
-        );
+    // Check-in: lấy danh sách bác sĩ đủ điều kiện trước.
+    const handleCheckIn = async (appointment) => {
+        const appointmentUuid = appointment?.uuid;
+
+        if (!appointmentUuid) {
+            setActionError('Không tìm thấy mã lịch khám.');
+            return;
+        }
+
+        try {
+            setBusyId(appointmentUuid);
+            setActionError('');
+            setSuccessMessage('');
+            setCheckInError('');
+            setCheckInTarget(null);
+            setEligibleDoctors([]);
+            setSelectedDoctorUuid('');
+            setIsLoadingDoctors(true);
+
+            const response = await getEligibleDoctorsForCheckIn(appointmentUuid);
+
+            const doctors = getDoctorList(response);
+
+            setCheckInTarget(appointment);
+            setEligibleDoctors(doctors);
+
+            if (doctors.length === 0) {
+                setCheckInError('Hiện không có bác sĩ đủ điều kiện hoặc còn chỗ nhận khám trong khung giờ này.');
+            }
+        } catch (err) {
+            setActionError(err?.message || 'Không thể tải danh sách bác sĩ đủ điều kiện check-in.');
+        } finally {
+            setIsLoadingDoctors(false);
+            setBusyId(null);
+        }
+    };
+
+    const closeCheckIn = () => {
+        if (isCheckingIn) return;
+
+        setCheckInTarget(null);
+        setEligibleDoctors([]);
+        setSelectedDoctorUuid('');
+        setCheckInError('');
+    };
+
+    // Gửi appointmentUuid + doctorUuid khi xác nhận check-in.
+    const confirmCheckIn = async () => {
+        const appointmentUuid = checkInTarget?.uuid;
+
+        if (!appointmentUuid) {
+            setCheckInError('Không tìm thấy mã lịch khám.');
+            return;
+        }
+
+        if (!selectedDoctorUuid) {
+            setCheckInError('Vui lòng chọn bác sĩ khám.');
+            return;
+        }
+
+        try {
+            setIsCheckingIn(true);
+            setBusyId(appointmentUuid);
+            setCheckInError('');
+            setActionError('');
+            setSuccessMessage('');
+
+            await checkInAppointment(appointmentUuid, selectedDoctorUuid);
+
+            setCheckInTarget(null);
+            setEligibleDoctors([]);
+            setSelectedDoctorUuid('');
+
+            setSuccessMessage(`Đã check-in lịch khám #${shortCode(appointmentUuid)}. Bệnh nhân đang chờ khám.`);
+
+            reload();
+        } catch (err) {
+            setCheckInError(err?.message || 'Không thể check-in lịch khám.');
+        } finally {
+            setIsCheckingIn(false);
+            setBusyId(null);
+        }
+    };
 
     const handleNoShow = (appointment) =>
         runAction(
@@ -222,6 +371,7 @@ function ReceptionAppointmentsPage() {
 
     const closeReject = () => {
         if (isRejecting) return;
+
         setRejectTarget(null);
         setRejectReason('');
         setRejectError('');
@@ -255,9 +405,14 @@ function ReceptionAppointmentsPage() {
             await rejectAppointment(id, reason);
 
             const isPending = Number(rejectTarget.status) === 1;
+
             setRejectTarget(null);
             setRejectReason('');
-            setSuccessMessage(isPending ? `Đã từ chối lịch khám #${shortCode(id)}.` : `Đã hủy lịch khám #${shortCode(id)}.`);
+
+            setSuccessMessage(
+                isPending ? `Đã từ chối lịch khám #${shortCode(id)}.` : `Đã hủy lịch khám #${shortCode(id)}.`
+            );
+
             reload();
         } catch (err) {
             setRejectError(err?.message || 'Không thể hủy lịch hẹn.');
@@ -276,9 +431,12 @@ function ReceptionAppointmentsPage() {
                         <CalendarDays size={16} />
                         QUẦY TIẾP ĐÓN
                     </span>
+
                     <h1>Lịch hẹn trong ngày</h1>
+
                     <p>Xác nhận hoặc từ chối lịch đặt online, check-in khi bệnh nhân đến khám.</p>
                 </div>
+
                 <CalendarDays className="doctor-page-hero-icon" size={64} strokeWidth={1.3} />
             </section>
 
@@ -287,24 +445,29 @@ function ReceptionAppointmentsPage() {
                     <span className="doctor-summary-icon">
                         <CalendarDays size={21} />
                     </span>
+
                     <div>
                         <p>Tổng lịch trong ngày</p>
                         <strong>{appointments.length}</strong>
                     </div>
                 </article>
+
                 <article className="doctor-summary-card">
                     <span className="doctor-summary-icon">
                         <Clock3 size={21} />
                     </span>
+
                     <div>
                         <p>Chờ xác nhận</p>
                         <strong>{pendingCount}</strong>
                     </div>
                 </article>
+
                 <article className="doctor-summary-card">
                     <span className="doctor-summary-icon">
                         <CheckCircle2 size={21} />
                     </span>
+
                     <div>
                         <p>Đang chờ khám</p>
                         <strong>{waitingCount}</strong>
@@ -314,12 +477,15 @@ function ReceptionAppointmentsPage() {
 
             {successMessage && (
                 <p className="doctor-feedback doctor-feedback-success" role="status">
-                    <CheckCircle2 size={18} /> {successMessage}
+                    <CheckCircle2 size={18} />
+                    {successMessage}
                 </p>
             )}
+
             {actionError && (
                 <p className="doctor-feedback doctor-feedback-error" role="alert">
-                    <AlertCircle size={18} /> {actionError}
+                    <AlertCircle size={18} />
+                    {actionError}
                 </p>
             )}
 
@@ -329,6 +495,7 @@ function ReceptionAppointmentsPage() {
                         <h2>Danh sách lịch hẹn</h2>
                         <p>Chọn ngày để xem, lọc theo bác sĩ, chuyên khoa hoặc trạng thái.</p>
                     </div>
+
                     <button type="button" className="doctor-secondary-button" onClick={reload} disabled={isLoading}>
                         <RefreshCw size={16} className={isLoading ? 'doctor-spin' : ''} />
                         Làm mới
@@ -340,10 +507,15 @@ function ReceptionAppointmentsPage() {
                         <span>Ngày khám</span>
                         <input type="date" value={date} onChange={handleDateChange} />
                     </label>
+
                     <button
                         type="button"
                         className="doctor-secondary-button"
-                        onClick={() => handleDateChange({ target: { value: getTodayString() } })}
+                        onClick={() =>
+                            handleDateChange({
+                                target: { value: getTodayString() },
+                            })
+                        }
                     >
                         Hôm nay
                     </button>
@@ -352,6 +524,7 @@ function ReceptionAppointmentsPage() {
                 <div className="doctor-filters reception-filters">
                     <label className="doctor-search-field">
                         <Search size={17} />
+
                         <input
                             value={searchTerm}
                             onChange={(event) => setSearchTerm(event.target.value)}
@@ -359,10 +532,13 @@ function ReceptionAppointmentsPage() {
                             aria-label="Tìm lịch hẹn"
                         />
                     </label>
+
                     <label className="doctor-filter-field">
                         <span>Bác sĩ</span>
+
                         <select value={doctorFilter} onChange={(event) => setDoctorFilter(event.target.value)}>
                             <option value="all">Tất cả bác sĩ</option>
+
                             {doctorOptions.map((name) => (
                                 <option key={name} value={name}>
                                     {name}
@@ -370,10 +546,13 @@ function ReceptionAppointmentsPage() {
                             ))}
                         </select>
                     </label>
+
                     <label className="doctor-filter-field">
                         <span>Chuyên khoa</span>
+
                         <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
                             <option value="all">Tất cả chuyên khoa</option>
+
                             {departmentOptions.map((name) => (
                                 <option key={name} value={name}>
                                     {name}
@@ -381,10 +560,13 @@ function ReceptionAppointmentsPage() {
                             ))}
                         </select>
                     </label>
+
                     <label className="doctor-filter-field">
                         <span>Trạng thái</span>
+
                         <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
                             <option value="all">Tất cả trạng thái</option>
+
                             {Object.entries(STATUS_MAP).map(([code, item]) => (
                                 <option key={code} value={code}>
                                     {item.label}
@@ -405,6 +587,7 @@ function ReceptionAppointmentsPage() {
                         <AlertCircle size={30} />
                         <h3>Không thể tải lịch hẹn</h3>
                         <p>{error}</p>
+
                         <button type="button" className="doctor-primary-button" onClick={reload}>
                             Thử lại
                         </button>
@@ -420,6 +603,7 @@ function ReceptionAppointmentsPage() {
                         {filteredAppointments.map((appointment, index) => {
                             const status = getStatus(appointment.status);
                             const statusCode = Number(appointment.status);
+
                             const isBusy = busyId !== null;
                             const isThisBusy = busyId === appointment.uuid;
 
@@ -428,8 +612,10 @@ function ReceptionAppointmentsPage() {
                                     <div className="doctor-appointment-top">
                                         <div>
                                             <span className="doctor-field-label">Mã lịch khám</span>
+
                                             <h3>#{shortCode(appointment.uuid)}</h3>
                                         </div>
+
                                         <span className={`doctor-status doctor-status-${status.className}`}>
                                             {status.label}
                                         </span>
@@ -438,17 +624,21 @@ function ReceptionAppointmentsPage() {
                                     <div className="doctor-appointment-details">
                                         <div>
                                             <Clock3 size={18} />
+
                                             <span>
                                                 <small>Khung giờ</small>
                                                 <strong>{appointment.timeSlot || 'Chưa có thông tin'}</strong>
                                             </span>
                                         </div>
+
                                         <div>
                                             <UserRound size={18} />
+
                                             <span>
                                                 <small>Bệnh nhân</small>
                                                 <strong>
                                                     {appointment.patientName || 'Chưa có thông tin'}
+
                                                     {appointment.patientPhone && (
                                                         <span className="reception-patient-phone">
                                                             {appointment.patientPhone}
@@ -457,29 +647,37 @@ function ReceptionAppointmentsPage() {
                                                 </strong>
                                             </span>
                                         </div>
+
                                         <div>
                                             <Stethoscope size={18} />
+
                                             <span>
                                                 <small>Bác sĩ</small>
                                                 <strong>{appointment.doctorName || 'Chưa có thông tin'}</strong>
                                             </span>
                                         </div>
+
                                         <div>
                                             <ClipboardList size={18} />
+
                                             <span>
                                                 <small>Chuyên khoa</small>
                                                 <strong>{appointment.departmentName || 'Chưa có thông tin'}</strong>
                                             </span>
                                         </div>
+
                                         <div>
                                             <FileText size={18} />
+
                                             <span>
                                                 <small>Lý do khám</small>
                                                 <strong>{appointment.reason || 'Không có thông tin'}</strong>
                                             </span>
                                         </div>
+
                                         <div>
                                             <CheckCircle2 size={18} />
+
                                             <span>
                                                 <small>Check-in lúc</small>
                                                 <strong>{formatCheckIn(appointment.checkedInAt)}</strong>
@@ -497,6 +695,7 @@ function ReceptionAppointmentsPage() {
                                             >
                                                 Từ chối
                                             </button>
+
                                             <button
                                                 type="button"
                                                 className="doctor-primary-button"
@@ -520,6 +719,7 @@ function ReceptionAppointmentsPage() {
                                                     Không đến
                                                 </button>
                                             )}
+
                                             <button
                                                 type="button"
                                                 className="doctor-secondary-button"
@@ -528,6 +728,7 @@ function ReceptionAppointmentsPage() {
                                             >
                                                 Hủy lịch
                                             </button>
+
                                             <button
                                                 type="button"
                                                 className="doctor-primary-button"
@@ -538,12 +739,15 @@ function ReceptionAppointmentsPage() {
                                             </button>
                                         </div>
                                     )}
+
                                     {(statusCode === 3 || statusCode === 4) && (
                                         <div className="doctor-appointment-actions reception-actions">
                                             <Link
                                                 to={`/reception/billing/${appointment.uuid}?date=${appointment.appointmentDate ?? date}`}
                                                 className="doctor-secondary-button"
-                                                style={{ textDecoration: 'none' }}
+                                                style={{
+                                                    textDecoration: 'none',
+                                                }}
                                             >
                                                 Thu ngân
                                             </Link>
@@ -556,11 +760,145 @@ function ReceptionAppointmentsPage() {
                 )}
             </section>
 
+            {/* Dialog xác nhận các thao tác lịch khám */}
+            <ConfirmDialog
+                open={Boolean(pendingAction)}
+                title="Xác nhận thao tác"
+                message={pendingAction?.confirmText || ''}
+                confirmText="Xác nhận"
+                cancelText="Hủy"
+                onCancel={() => setPendingAction(null)}
+                onConfirm={confirmPendingAction}
+            />
+
+            {/* Modal chọn bác sĩ để check-in */}
+            {checkInTarget && (
+                <div
+                    className="doctor-modal-backdrop reception-checkin-backdrop"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            closeCheckIn();
+                        }
+                    }}
+                >
+                    <section
+                        className="doctor-modal reception-checkin-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="reception-checkin-title"
+                    >
+                        <div className="doctor-modal-heading">
+                            <div>
+                                <span className="doctor-page-eyebrow">
+                                    <Stethoscope size={15} />
+                                    CHỌN BÁC SĨ KHÁM
+                                </span>
+
+                                <h2 id="reception-checkin-title">Lịch khám #{shortCode(checkInTarget.uuid)}</h2>
+
+                                {checkInTarget.patientName && <p>Bệnh nhân: {checkInTarget.patientName}</p>}
+
+                                <p>
+                                    {checkInTarget.departmentName || 'Chưa có thông tin chuyên khoa'}
+                                    {' · '}
+                                    {checkInTarget.timeSlot || 'Chưa có khung giờ'}
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="doctor-modal-close"
+                                onClick={closeCheckIn}
+                                disabled={isCheckingIn}
+                                aria-label="Đóng"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        {isLoadingDoctors ? (
+                            <div className="doctor-state" role="status">
+                                <span className="doctor-spinner" />
+                                <h3>Đang tải bác sĩ</h3>
+                                <p>Đang kiểm tra bác sĩ có lịch làm việc và còn chỗ trong khung giờ này.</p>
+                            </div>
+                        ) : (
+                            <>
+                                {eligibleDoctors.length > 0 ? (
+                                    <label className="doctor-form-field">
+                                        <span>
+                                            Bác sĩ tiếp nhận <b>*</b>
+                                        </span>
+
+                                        <select
+                                            value={selectedDoctorUuid}
+                                            onChange={(event) => {
+                                                setSelectedDoctorUuid(event.target.value);
+                                                setCheckInError('');
+                                            }}
+                                            disabled={isCheckingIn}
+                                            required
+                                        >
+                                            <option value="">-- Chọn bác sĩ --</option>
+
+                                            {eligibleDoctors.map((doctor) => (
+                                                <option key={doctor.doctorUuid} value={doctor.doctorUuid}>
+                                                    {doctor.doctorName}
+                                                    {' — còn '}
+                                                    {doctor.remainingCapacity}
+                                                    {' chỗ'}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                ) : (
+                                    <div className="doctor-state doctor-state-error">
+                                        <AlertCircle size={28} />
+                                        <h3>Chưa có bác sĩ phù hợp</h3>
+                                        <p>{checkInError || 'Không có bác sĩ đủ điều kiện check-in cho lịch này.'}</p>
+                                    </div>
+                                )}
+
+                                {eligibleDoctors.length > 0 && checkInError && (
+                                    <p className="doctor-feedback doctor-feedback-error" role="alert">
+                                        <AlertCircle size={17} />
+                                        {checkInError}
+                                    </p>
+                                )}
+
+                                <div className="doctor-modal-actions">
+                                    <button
+                                        type="button"
+                                        className="doctor-secondary-button"
+                                        onClick={closeCheckIn}
+                                        disabled={isCheckingIn}
+                                    >
+                                        Đóng
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="doctor-primary-button"
+                                        onClick={confirmCheckIn}
+                                        disabled={isCheckingIn || !selectedDoctorUuid || eligibleDoctors.length === 0}
+                                    >
+                                        {isCheckingIn ? 'Đang check-in...' : 'Xác nhận check-in'}
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </section>
+                </div>
+            )}
+
+            {/* Modal nhập lý do từ chối hoặc hủy lịch */}
             {rejectTarget && (
                 <div
                     className="doctor-modal-backdrop"
                     onMouseDown={(event) => {
-                        if (event.target === event.currentTarget) closeReject();
+                        if (event.target === event.currentTarget) {
+                            closeReject();
+                        }
                     }}
                 >
                     <section
@@ -572,11 +910,15 @@ function ReceptionAppointmentsPage() {
                         <div className="doctor-modal-heading">
                             <div>
                                 <span className="doctor-page-eyebrow">
-                                    <AlertCircle size={15} /> {isRejectPending ? 'TỪ CHỐI LỊCH' : 'HỦY LỊCH'}
+                                    <AlertCircle size={15} />
+                                    {isRejectPending ? 'TỪ CHỐI LỊCH' : 'HỦY LỊCH'}
                                 </span>
+
                                 <h2 id="reception-reject-title">Lịch khám #{shortCode(rejectTarget.uuid)}</h2>
+
                                 {rejectTarget.patientName && <p>Bệnh nhân: {rejectTarget.patientName}</p>}
                             </div>
+
                             <button
                                 type="button"
                                 className="doctor-modal-close"
@@ -593,6 +935,7 @@ function ReceptionAppointmentsPage() {
                                 <span>
                                     Lý do {isRejectPending ? 'từ chối' : 'hủy'} <b>*</b>
                                 </span>
+
                                 <textarea
                                     value={rejectReason}
                                     onChange={(event) => setRejectReason(event.target.value)}
@@ -602,6 +945,7 @@ function ReceptionAppointmentsPage() {
                                     placeholder="Nhập lý do..."
                                     disabled={isRejecting}
                                 />
+
                                 <small>{rejectReason.length}/500 ký tự</small>
                             </label>
 
@@ -621,6 +965,7 @@ function ReceptionAppointmentsPage() {
                                 >
                                     Đóng
                                 </button>
+
                                 <button type="submit" className="doctor-primary-button" disabled={isRejecting}>
                                     {isRejecting ? 'Đang xử lý...' : isRejectPending ? 'Từ chối lịch' : 'Hủy lịch'}
                                 </button>
@@ -634,4 +979,3 @@ function ReceptionAppointmentsPage() {
 }
 
 export default ReceptionAppointmentsPage;
-

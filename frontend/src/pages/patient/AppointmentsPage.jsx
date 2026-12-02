@@ -4,7 +4,6 @@ import { ArrowLeft, CalendarDays, CheckCircle2, Clock3, LoaderCircle, Stethoscop
 
 import { apiGet } from '../../services/api';
 import { getDepartments } from '../../services/departmentService';
-import { searchDoctors } from '../../services/doctorService';
 import { getAvailableSlots, createAppointment } from '../../services/appointmentService';
 
 import './AppointmentsPage.css';
@@ -24,7 +23,9 @@ function getValidDate(value) {
 
 function formatDate(value) {
     if (!value) return '';
+
     const [year, month, day] = value.split('-');
+
     return `${day}/${month}/${year}`;
 }
 
@@ -33,16 +34,14 @@ function AppointmentsPage() {
     const [isAuthLoading, setIsAuthLoading] = useState(true);
 
     const [searchParams] = useSearchParams();
-    const initialDoctorUuid = searchParams.get('doctorUuid') || '';
+
     const initialDate = getValidDate(searchParams.get('date'));
     const initialSlot = searchParams.get('slot') || '';
 
     const [departments, setDepartments] = useState([]);
-    const [allDoctors, setAllDoctors] = useState([]);
     const [slots, setSlots] = useState([]);
 
-    const [departmentId, setDepartmentId] = useState('');
-    const [doctorUuid, setDoctorUuid] = useState(initialDoctorUuid);
+    const [departmentId, setDepartmentId] = useState(searchParams.get('departmentId') || '');
     const [appointmentDate, setAppointmentDate] = useState(initialDate);
     const [timeSlot, setTimeSlot] = useState(initialSlot);
     const [reason, setReason] = useState('');
@@ -62,27 +61,25 @@ function AppointmentsPage() {
         [departments, departmentId]
     );
 
-    const doctors = useMemo(() => {
-        if (!selectedDepartment) {
-            return [];
-        }
-
-        return allDoctors.filter((doctor) => doctor.departmentName === selectedDepartment.name);
-    }, [allDoctors, selectedDepartment]);
-
-    const selectedDoctor = useMemo(() => doctors.find((doctor) => doctor.uuid === doctorUuid), [doctors, doctorUuid]);
-
+    // Kiểm tra tài khoản đăng nhập.
     useEffect(() => {
         let cancelled = false;
 
         async function checkAuth() {
             try {
                 const currentUser = await apiGet('/me');
-                if (!cancelled) setUser(currentUser);
+
+                if (!cancelled) {
+                    setUser(currentUser);
+                }
             } catch {
-                if (!cancelled) setUser(null);
+                if (!cancelled) {
+                    setUser(null);
+                }
             } finally {
-                if (!cancelled) setIsAuthLoading(false);
+                if (!cancelled) {
+                    setIsAuthLoading(false);
+                }
             }
         }
 
@@ -93,48 +90,24 @@ function AppointmentsPage() {
         };
     }, []);
 
+    // Chỉ tải danh sách chuyên khoa.
     useEffect(() => {
         let cancelled = false;
 
         async function loadInitialData() {
-            setLoadingDepartments(true);
-            setError('');
-
             try {
-                const [departmentData, doctorData] = await Promise.all([getDepartments(), searchDoctors('', '')]);
+                const departmentData = await getDepartments();
 
                 if (cancelled) return;
 
                 const departmentList = Array.isArray(departmentData) ? departmentData : [];
 
-                const doctorList = Array.isArray(doctorData) ? doctorData : [];
-
                 setDepartments(departmentList);
-                setAllDoctors(doctorList);
-
-                if (initialDoctorUuid) {
-                    const doctor = doctorList.find((item) => item.uuid === initialDoctorUuid);
-
-                    if (!doctor) {
-                        setError('Không tìm thấy bác sĩ đã chọn. Vui lòng chọn lại.');
-                        setDoctorUuid('');
-                        return;
-                    }
-
-                    const department = departmentList.find((item) => item.name === doctor.departmentName);
-
-                    if (!department) {
-                        setError('Không tìm thấy chuyên khoa của bác sĩ đã chọn.');
-                        setDoctorUuid('');
-                        return;
-                    }
-
-                    setDepartmentId(String(department.id));
-                }
             } catch (err) {
                 if (cancelled) return;
 
                 console.error('Lỗi tải dữ liệu đặt lịch:', err);
+
                 setError(err.message || 'Không thể tải dữ liệu đặt lịch. Vui lòng thử lại.');
             } finally {
                 if (!cancelled) {
@@ -148,11 +121,11 @@ function AppointmentsPage() {
         return () => {
             cancelled = true;
         };
-    }, [initialDoctorUuid]);
+    }, []);
 
-    // Tải khung giờ theo bác sĩ và ngày đã chọn.
+    // Tải khung giờ theo chuyên khoa và ngày đã chọn.
     useEffect(() => {
-        if (!doctorUuid || !appointmentDate) {
+        if (!departmentId || !appointmentDate) {
             return undefined;
         }
 
@@ -160,9 +133,10 @@ function AppointmentsPage() {
 
         async function loadSlots() {
             setLoadingSlots(true);
+            setError('');
 
             try {
-                const data = await getAvailableSlots(doctorUuid, appointmentDate);
+                const data = await getAvailableSlots(departmentId, appointmentDate);
 
                 if (cancelled) return;
 
@@ -180,6 +154,7 @@ function AppointmentsPage() {
 
                 setSlots([]);
                 setTimeSlot('');
+
                 setError(err.message || 'Không thể tải khung giờ. Vui lòng thử lại.');
             } finally {
                 if (!cancelled) {
@@ -193,12 +168,11 @@ function AppointmentsPage() {
         return () => {
             cancelled = true;
         };
-    }, [doctorUuid, appointmentDate, slotReloadCount]);
+    }, [departmentId, appointmentDate, slotReloadCount]);
 
+    // Xử lý khi bệnh nhân thay đổi chuyên khoa.
     function handleDepartmentChange(event) {
         setDepartmentId(event.target.value);
-        setDoctorUuid('');
-        setAppointmentDate('');
         setTimeSlot('');
         setSlots([]);
         setLoadingSlots(false);
@@ -206,16 +180,7 @@ function AppointmentsPage() {
         setSuccess('');
     }
 
-    function handleDoctorChange(event) {
-        setDoctorUuid(event.target.value);
-        setAppointmentDate('');
-        setTimeSlot('');
-        setSlots([]);
-        setLoadingSlots(false);
-        setError('');
-        setSuccess('');
-    }
-
+    // Xử lý khi bệnh nhân thay đổi ngày khám.
     function handleDateChange(event) {
         setAppointmentDate(event.target.value);
         setTimeSlot('');
@@ -225,6 +190,7 @@ function AppointmentsPage() {
         setSuccess('');
     }
 
+    // Gửi yêu cầu đặt lịch khám.
     async function handleSubmit(event) {
         event.preventDefault();
 
@@ -233,8 +199,8 @@ function AppointmentsPage() {
         setError('');
         setSuccess('');
 
-        if (!departmentId || !doctorUuid || !appointmentDate || !timeSlot) {
-            setError('Vui lòng chọn đầy đủ chuyên khoa, bác sĩ, ngày và giờ khám.');
+        if (!departmentId || !appointmentDate || !timeSlot) {
+            setError('Vui lòng chọn đầy đủ chuyên khoa, ngày và giờ khám.');
             return;
         }
 
@@ -243,8 +209,8 @@ function AppointmentsPage() {
             return;
         }
 
-        if (!selectedDoctor || !selectedDepartment) {
-            setError('Thông tin bác sĩ hoặc chuyên khoa không hợp lệ. Vui lòng chọn lại.');
+        if (!selectedDepartment) {
+            setError('Thông tin chuyên khoa không hợp lệ. Vui lòng chọn lại.');
             return;
         }
 
@@ -257,8 +223,10 @@ function AppointmentsPage() {
 
         if (!slotIsAvailable) {
             setError('Khung giờ đã chọn không còn khả dụng. Vui lòng chọn lại.');
+
             setTimeSlot('');
             setSlotReloadCount((count) => count + 1);
+
             return;
         }
 
@@ -266,7 +234,6 @@ function AppointmentsPage() {
 
         try {
             const response = await createAppointment({
-                doctorUuid,
                 departmentId: Number(departmentId),
                 appointmentDate,
                 timeSlot,
@@ -277,6 +244,7 @@ function AppointmentsPage() {
 
             setTimeSlot('');
             setReason('');
+
             setSlotReloadCount((count) => count + 1);
         } catch (err) {
             console.error('Lỗi đặt lịch khám:', err);
@@ -292,9 +260,9 @@ function AppointmentsPage() {
     return (
         <main className="appointments-page">
             <section className="container appointments-container">
-                <Link to="/doctors" className="appointments-back">
+                <Link to="/departments" className="appointments-back">
                     <ArrowLeft size={17} />
-                    Quay lại danh sách bác sĩ
+                    Quay lại danh sách chuyên khoa
                 </Link>
 
                 <header className="appointments-heading">
@@ -302,18 +270,19 @@ function AppointmentsPage() {
 
                     <h1>Đặt lịch khám bệnh</h1>
 
-                    <p>Chọn chuyên khoa, bác sĩ và thời gian phù hợp để đăng ký lịch khám.</p>
+                    <p>Chọn chuyên khoa và thời gian phù hợp để đăng ký lịch khám.</p>
                 </header>
 
                 <div className="appointments-layout">
                     <form className="appointment-form" onSubmit={handleSubmit}>
+                        {/* Bước 1: Chọn chuyên khoa */}
                         <section className="appointment-form-section">
                             <div className="appointment-section-heading">
                                 <span className="appointment-step">1</span>
 
                                 <div>
                                     <h2>Thông tin khám</h2>
-                                    <p>Chọn khoa và bác sĩ bạn muốn khám.</p>
+                                    <p>Chọn chuyên khoa bạn cần khám.</p>
                                 </div>
                             </div>
 
@@ -339,42 +308,16 @@ function AppointmentsPage() {
                                     ))}
                                 </select>
                             </label>
-
-                            <label className="appointment-field">
-                                <span>
-                                    Bác sĩ <b>*</b>
-                                </span>
-
-                                <select
-                                    value={doctorUuid}
-                                    onChange={handleDoctorChange}
-                                    disabled={!departmentId || loadingDepartments || submitting}
-                                    required
-                                >
-                                    <option value="">
-                                        {!departmentId ? 'Vui lòng chọn chuyên khoa trước' : 'Chọn bác sĩ'}
-                                    </option>
-
-                                    {doctors.map((doctor) => (
-                                        <option key={doctor.uuid} value={doctor.uuid}>
-                                            {doctor.fullName}
-                                        </option>
-                                    ))}
-                                </select>
-
-                                {departmentId && !loadingDepartments && doctors.length === 0 && (
-                                    <small>Chuyên khoa này hiện chưa có bác sĩ trong danh sách.</small>
-                                )}
-                            </label>
                         </section>
 
+                        {/* Bước 2: Chọn ngày và giờ khám */}
                         <section className="appointment-form-section">
                             <div className="appointment-section-heading">
                                 <span className="appointment-step">2</span>
 
                                 <div>
                                     <h2>Ngày và giờ khám</h2>
-                                    <p>Khung giờ được tải từ lịch làm việc của bác sĩ.</p>
+                                    <p>Khung giờ trống được kiểm tra theo chuyên khoa và ngày khám.</p>
                                 </div>
                             </div>
 
@@ -390,7 +333,7 @@ function AppointmentsPage() {
                                         type="date"
                                         value={appointmentDate}
                                         min={today}
-                                        disabled={!doctorUuid || submitting}
+                                        disabled={!departmentId || submitting}
                                         onChange={handleDateChange}
                                         required
                                     />
@@ -402,8 +345,8 @@ function AppointmentsPage() {
                                     Khung giờ <b>*</b>
                                 </span>
 
-                                {!doctorUuid || !appointmentDate ? (
-                                    <p className="appointment-hint">Vui lòng chọn bác sĩ và ngày khám trước.</p>
+                                {!departmentId || !appointmentDate ? (
+                                    <p className="appointment-hint">Vui lòng chọn chuyên khoa và ngày khám trước.</p>
                                 ) : loadingSlots ? (
                                     <p className="appointment-hint" role="status">
                                         <LoaderCircle size={17} className="appointment-spinner" />
@@ -441,6 +384,7 @@ function AppointmentsPage() {
                             </div>
                         </section>
 
+                        {/* Bước 3: Nhập lý do khám */}
                         <section className="appointment-form-section">
                             <div className="appointment-section-heading">
                                 <span className="appointment-step">3</span>
@@ -505,31 +449,28 @@ function AppointmentsPage() {
                         <p className="appointment-disclaimer">* Các thông tin có dấu sao là bắt buộc.</p>
                     </form>
 
+                    {/* Thông tin tóm tắt lịch khám */}
                     <aside className="booking-summary">
                         <div className="booking-summary-icon">
                             <Stethoscope size={25} />
                         </div>
 
                         <h2 className="booking-summary-title">Thông tin lịch khám</h2>
+
                         <p className="booking-summary-desc">Kiểm tra lại lựa chọn của bạn trước khi tiếp tục.</p>
 
                         <dl className="booking-summary-list">
                             <div className="booking-summary-row">
                                 <dt>Chuyên khoa</dt>
+
                                 <dd className={selectedDepartment ? '' : 'is-empty'}>
                                     {selectedDepartment?.name || 'Chưa chọn'}
                                 </dd>
                             </div>
 
                             <div className="booking-summary-row">
-                                <dt>Bác sĩ</dt>
-                                <dd className={selectedDoctor ? '' : 'is-empty'}>
-                                    {selectedDoctor?.fullName || 'Chưa chọn'}
-                                </dd>
-                            </div>
-
-                            <div className="booking-summary-row">
                                 <dt>Ngày khám</dt>
+
                                 <dd className={appointmentDate ? '' : 'is-empty'}>
                                     {appointmentDate ? formatDate(appointmentDate) : 'Chưa chọn'}
                                 </dd>
@@ -537,20 +478,15 @@ function AppointmentsPage() {
 
                             <div className="booking-summary-row">
                                 <dt>Giờ khám</dt>
+
                                 <dd className={timeSlot ? '' : 'is-empty'}>{timeSlot || 'Chưa chọn'}</dd>
                             </div>
-
-                            {selectedDoctor?.yearsExperience != null && (
-                                <div className="booking-summary-row">
-                                    <dt>Kinh nghiệm</dt>
-                                    <dd>{selectedDoctor.yearsExperience} năm</dd>
-                                </div>
-                            )}
                         </dl>
 
                         {!isAuthLoading && !user && (
                             <div className="booking-summary-note">
                                 <UserRound size={19} />
+
                                 <p>
                                     Bạn cần <Link to="/login">đăng nhập</Link> bằng tài khoản bệnh nhân để đặt lịch.
                                 </p>

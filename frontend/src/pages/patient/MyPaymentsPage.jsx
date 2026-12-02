@@ -57,33 +57,26 @@ function formatAmount(value) {
 }
 
 function getMethodLabel(method) {
-    if (method === null || method === undefined) {
-        return 'Chưa có thông tin';
-    }
-
     const labels = {
-        1: 'Phương thức 1',
-        2: 'Phương thức 2',
-        3: 'Phương thức 3',
+        1: 'Tiền mặt',
+        2: 'Chuyển khoản',
+        3: 'Thẻ',
+        4: 'VNPay',
     };
 
-    return labels[String(method)] || `Phương thức ${method}`;
+    return labels[Number(method)] ?? 'Chưa xác định';
 }
 
 function getPaymentStatus(status) {
-    if (status === null || status === undefined) {
-        return { label: 'Chưa xác định', className: 'unknown' };
-    }
-
     const labels = {
-        1: { label: 'Trạng thái 1', className: 'pending' },
-        2: { label: 'Trạng thái 2', className: 'paid' },
-        3: { label: 'Trạng thái 3', className: 'failed' },
+        1: { label: 'Chờ thanh toán', className: 'pending' },
+        2: { label: 'Đã thanh toán', className: 'paid' },
+        3: { label: 'Thanh toán thất bại', className: 'failed' },
     };
 
     return (
-        labels[String(status)] || {
-            label: `Trạng thái ${status}`,
+        labels[Number(status)] || {
+            label: 'Chưa xác định',
             className: 'unknown',
         }
     );
@@ -235,7 +228,13 @@ function MyPaymentsPage() {
 
                                             <div>
                                                 <span className="payment-field-label">Mã giao dịch</span>
-                                                <strong>{payment.transactionCode || 'Chưa có mã giao dịch'}</strong>
+                                                <strong>
+                                                    {payment.transactionCode ||
+                                                        payment.transactionId ||
+                                                        payment.transaction_code ||
+                                                        payment.uuid ||
+                                                        'Chưa có mã giao dịch'}
+                                                </strong>
                                             </div>
                                         </div>
 
@@ -293,4 +292,3 @@ function MyPaymentsPage() {
 }
 
 export default MyPaymentsPage;
-

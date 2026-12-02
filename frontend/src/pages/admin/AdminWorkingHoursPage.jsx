@@ -5,6 +5,7 @@ import { searchDoctors } from '../../services/doctorService';
 import { getWorkingHoursByStatus, updateWorkingHourStatus } from '../../services/workingHourService';
 import { fetchAllPages } from '../../utils/paging';
 import { unwrapList } from '../../utils/unwrap';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 
 import './AdminPage.css';
 
@@ -18,18 +19,37 @@ const TABS = [
     { value: STATUS_REJECTED, label: 'Từ chối' },
 ];
 
-const DAYS = { 1: 'Thứ 2', 2: 'Thứ 3', 3: 'Thứ 4', 4: 'Thứ 5', 5: 'Thứ 6', 6: 'Thứ 7', 7: 'Chủ nhật' };
-const SHIFTS = { 1: 'Cả ngày', 2: 'Buổi sáng', 3: 'Buổi chiều', 4: 'Nghỉ' };
+const DAYS = {
+    1: 'Thứ 2',
+    2: 'Thứ 3',
+    3: 'Thứ 4',
+    4: 'Thứ 5',
+    5: 'Thứ 6',
+    6: 'Thứ 7',
+    7: 'Chủ nhật',
+};
+
+const SHIFTS = {
+    1: 'Cả ngày',
+    2: 'Buổi sáng',
+    3: 'Buổi chiều',
+    4: 'Nghỉ',
+};
 
 function AdminWorkingHoursPage() {
     const [status, setStatus] = useState(STATUS_PENDING);
     const [items, setItems] = useState([]);
     const [doctors, setDoctors] = useState([]);
+
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [notice, setNotice] = useState('');
+
     const [processingId, setProcessingId] = useState(null);
     const [reloadKey, setReloadKey] = useState(0);
+
+    // Lịch làm việc đang chờ xác nhận duyệt hoặc từ chối
+    const [confirmItem, setConfirmItem] = useState(null);
 
     const doctorByUuid = new Map(doctors.map((doctor) => [doctor.uuid, doctor]));
 
@@ -44,16 +64,21 @@ function AdminWorkingHoursPage() {
                     fetchAllPages((page, size) => getWorkingHoursByStatus(status, page, size)),
                     searchDoctors('', ''),
                 ]);
+
                 if (cancelled) return;
+
                 setItems(response);
                 setDoctors(unwrapList(doctorResponse));
                 setLoadError('');
             } catch (err) {
                 if (cancelled) return;
+
                 setItems([]);
                 setLoadError(err.message || 'Không thể tải lịch làm việc.');
             } finally {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         }
 
@@ -66,6 +91,7 @@ function AdminWorkingHoursPage() {
 
     const handleTabChange = (value) => {
         if (value === status) return;
+
         setLoading(true);
         setNotice('');
         setLoadError('');
@@ -75,36 +101,53 @@ function AdminWorkingHoursPage() {
     const handleRefresh = () => {
         setLoading(true);
         setNotice('');
+        setLoadError('');
         setReloadKey((key) => key + 1);
     };
 
-    const handleChangeStatus = async (item, nextStatus) => {
-        const action = nextStatus === STATUS_APPROVED ? 'Duyệt' : 'Từ chối';
-        const confirmed = window.confirm(
-            `${action} lịch làm việc ${DAYS[Number(item.dayOfWeek)] || ''} của ${getDoctorName(item)}?`
-        );
-        if (!confirmed) return;
+    // Mở dialog xác nhận, chưa gọi API
+    const handleChangeStatus = (item, nextStatus) => {
+        setConfirmItem({
+            item,
+            nextStatus,
+        });
+    };
+
+    // Gọi API sau khi người dùng xác nhận
+    const confirmChangeStatus = async () => {
+        if (!confirmItem) return;
+
+        const { item, nextStatus } = confirmItem;
 
         setProcessingId(item.uuid);
         setLoadError('');
 
         try {
             await updateWorkingHourStatus(item.uuid, nextStatus);
+
             setNotice(nextStatus === STATUS_APPROVED ? 'Đã duyệt lịch làm việc.' : 'Đã từ chối lịch làm việc.');
+
+            setConfirmItem(null);
             setReloadKey((key) => key + 1);
         } catch (err) {
             setNotice('');
+
             setLoadError(err.message || 'Không thể cập nhật trạng thái lịch làm việc.');
+
+            setConfirmItem(null);
         } finally {
             setProcessingId(null);
         }
     };
+
+    const confirmWillApprove = confirmItem?.nextStatus === STATUS_APPROVED;
 
     return (
         <section className="admin-page">
             <div className="admin-page__heading">
                 <div>
                     <h1>Duyệt lịch làm việc</h1>
+
                     <p>
                         Bác sĩ chỉ có khung giờ trống cho bệnh nhân sau khi lịch làm việc được duyệt. Lịch đã xử lý
                         không đổi lại được, bác sĩ phải gửi lại để chờ duyệt.
@@ -161,40 +204,45 @@ function AdminWorkingHoursPage() {
                                     <th className="admin-col-actions">Thao tác</th>
                                 </tr>
                             </thead>
+
                             <tbody>
                                 {items.map((item) => (
                                     <tr key={item.uuid}>
                                         <td>
                                             <strong>{getDoctorName(item)}</strong>
                                         </td>
+
                                         <td>{doctorByUuid.get(item.doctorUuid)?.departmentName || '—'}</td>
+
                                         <td>{DAYS[Number(item.dayOfWeek)] || '—'}</td>
+
                                         <td>{SHIFTS[Number(item.shiftType)] || '—'}</td>
+
                                         <td className="admin-col-actions">
                                             {status === STATUS_PENDING && (
-                                                <button
-                                                    type="button"
-                                                    className="admin-icon-btn"
-                                                    title="Duyệt"
-                                                    aria-label={`Duyệt lịch của ${getDoctorName(item)}`}
-                                                    onClick={() => handleChangeStatus(item, STATUS_APPROVED)}
-                                                    disabled={processingId === item.uuid}
-                                                >
-                                                    <Check size={16} />
-                                                </button>
-                                            )}
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-icon-btn"
+                                                        title="Duyệt"
+                                                        aria-label={`Duyệt lịch của ${getDoctorName(item)}`}
+                                                        onClick={() => handleChangeStatus(item, STATUS_APPROVED)}
+                                                        disabled={processingId === item.uuid}
+                                                    >
+                                                        <Check size={16} />
+                                                    </button>
 
-                                            {status === STATUS_PENDING && (
-                                                <button
-                                                    type="button"
-                                                    className="admin-icon-btn admin-icon-btn-danger"
-                                                    title="Từ chối"
-                                                    aria-label={`Từ chối lịch của ${getDoctorName(item)}`}
-                                                    onClick={() => handleChangeStatus(item, STATUS_REJECTED)}
-                                                    disabled={processingId === item.uuid}
-                                                >
-                                                    <X size={16} />
-                                                </button>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-icon-btn admin-icon-btn-danger"
+                                                        title="Từ chối"
+                                                        aria-label={`Từ chối lịch của ${getDoctorName(item)}`}
+                                                        onClick={() => handleChangeStatus(item, STATUS_REJECTED)}
+                                                        disabled={processingId === item.uuid}
+                                                    >
+                                                        <X size={16} />
+                                                    </button>
+                                                </>
                                             )}
                                         </td>
                                     </tr>
@@ -204,9 +252,24 @@ function AdminWorkingHoursPage() {
                     </div>
                 )}
             </div>
+
+            <ConfirmDialog
+                open={Boolean(confirmItem)}
+                title={confirmWillApprove ? 'Xác nhận duyệt lịch làm việc' : 'Xác nhận từ chối lịch làm việc'}
+                message={
+                    confirmItem
+                        ? `${confirmWillApprove ? 'Duyệt' : 'Từ chối'} lịch làm việc ${
+                              DAYS[Number(confirmItem.item.dayOfWeek)] || ''
+                          } của ${getDoctorName(confirmItem.item)}?`
+                        : ''
+                }
+                confirmText={confirmWillApprove ? 'Duyệt lịch' : 'Từ chối'}
+                cancelText="Hủy"
+                onCancel={() => setConfirmItem(null)}
+                onConfirm={confirmChangeStatus}
+            />
         </section>
     );
 }
 
 export default AdminWorkingHoursPage;
-

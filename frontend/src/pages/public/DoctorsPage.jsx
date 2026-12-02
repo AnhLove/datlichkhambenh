@@ -132,11 +132,6 @@ function DoctorsPage() {
         setRetryCount((count) => count + 1);
     }
 
-    const getDoctorLink = (doctor) =>
-        appointmentDate
-            ? `/doctors/${doctor.uuid}?date=${encodeURIComponent(appointmentDate)}`
-            : `/doctors/${doctor.uuid}`;
-
     let content;
 
     if (departmentError) {
@@ -177,7 +172,7 @@ function DoctorsPage() {
         content = (
             <div className="doctors-grid">
                 {doctors.map((doctor) => (
-                    <DoctorCard key={doctor.uuid} doctor={doctor} to={getDoctorLink(doctor)} showBio />
+                    <DoctorCard key={doctor.uuid} doctor={doctor} showBio />
                 ))}
             </div>
         );

@@ -7,6 +7,7 @@ import {
     getSystemConfigs,
     updateSystemConfig,
 } from '../../services/systemConfigService';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { unwrapList } from '../../utils/unwrap';
 
 import './AdminPage.css';
@@ -36,13 +37,21 @@ const KNOWN_KEYS = {
 };
 
 const KEY_PATTERN = /^[A-Z][A-Z0-9_]*$/;
-const EMPTY_FORM = { mode: 'create', lockKey: false, configKey: '', configValue: '', description: '' };
+
+const EMPTY_FORM = {
+    mode: 'create',
+    lockKey: false,
+    configKey: '',
+    configValue: '',
+    description: '',
+};
 
 function buildRows(configs) {
     const byKey = new Map(configs.map((item) => [item.configKey, item]));
 
     const knownRows = Object.entries(KNOWN_KEYS).map(([key, meta]) => {
         const existing = byKey.get(key);
+
         return {
             configKey: key,
             configValue: existing ? existing.configValue : meta.defaultValue,
@@ -54,7 +63,11 @@ function buildRows(configs) {
 
     const otherRows = configs
         .filter((item) => !KNOWN_KEYS[item.configKey])
-        .map((item) => ({ ...item, isDefault: false, known: false }));
+        .map((item) => ({
+            ...item,
+            isDefault: false,
+            known: false,
+        }));
 
     return [...knownRows, ...otherRows];
 }
@@ -65,20 +78,43 @@ function validateForm(form) {
     const description = form.description.trim();
 
     if (form.mode === 'create') {
-        if (!key) return 'Khóa cấu hình không được để trống.';
-        if (key.length > 100) return 'Khóa cấu hình không được vượt quá 100 ký tự.';
-        if (!KEY_PATTERN.test(key)) return 'Khóa cấu hình chỉ gồm chữ HOA, số và dấu gạch dưới, bắt đầu bằng chữ.';
+        if (!key) {
+            return 'Khóa cấu hình không được để trống.';
+        }
+
+        if (key.length > 100) {
+            return 'Khóa cấu hình không được vượt quá 100 ký tự.';
+        }
+
+        if (!KEY_PATTERN.test(key)) {
+            return 'Khóa cấu hình chỉ gồm chữ HOA, số và dấu gạch dưới, bắt đầu bằng chữ.';
+        }
     }
 
-    if (!value) return 'Giá trị cấu hình không được để trống.';
-    if (value.length > 255) return 'Giá trị cấu hình không được vượt quá 255 ký tự.';
-    if (description.length > 255) return 'Mô tả không được vượt quá 255 ký tự.';
+    if (!value) {
+        return 'Giá trị cấu hình không được để trống.';
+    }
+
+    if (value.length > 255) {
+        return 'Giá trị cấu hình không được vượt quá 255 ký tự.';
+    }
+
+    if (description.length > 255) {
+        return 'Mô tả không được vượt quá 255 ký tự.';
+    }
 
     const meta = KNOWN_KEYS[key];
+
     if (meta?.type === 'number') {
-        if (!/^\d+$/.test(value)) return `${meta.label} phải là số nguyên.`;
+        if (!/^\d+$/.test(value)) {
+            return `${meta.label} phải là số nguyên.`;
+        }
+
         const number = Number(value);
-        if (number < meta.min || number > meta.max) return `${meta.label} phải từ ${meta.min} đến ${meta.max}.`;
+
+        if (number < meta.min || number > meta.max) {
+            return `${meta.label} phải từ ${meta.min} đến ${meta.max}.`;
+        }
     }
 
     return '';
@@ -89,13 +125,17 @@ function AdminSystemConfigPage() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [notice, setNotice] = useState('');
+
     const [form, setForm] = useState(null);
     const [formError, setFormError] = useState('');
     const [saving, setSaving] = useState(false);
 
     const [reloadKey, setReloadKey] = useState(0);
+    const [confirmRow, setConfirmRow] = useState(null);
 
-    const reload = () => setReloadKey((key) => key + 1);
+    const reload = () => {
+        setReloadKey((key) => key + 1);
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -103,14 +143,19 @@ function AdminSystemConfigPage() {
         async function loadConfigs() {
             try {
                 const response = await getSystemConfigs();
+
                 if (cancelled) return;
+
                 setConfigs(unwrapList(response));
                 setLoadError('');
             } catch (err) {
                 if (cancelled) return;
+
                 setLoadError(err.message || 'Không thể tải danh sách cấu hình.');
             } finally {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         }
 
@@ -125,11 +170,16 @@ function AdminSystemConfigPage() {
         if (!form) return undefined;
 
         const handleKeyDown = (event) => {
-            if (event.key === 'Escape' && !saving) setForm(null);
+            if (event.key === 'Escape' && !saving) {
+                setForm(null);
+            }
         };
 
         window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
+
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+        };
     }, [form, saving]);
 
     const openCreate = () => {
@@ -139,6 +189,7 @@ function AdminSystemConfigPage() {
 
     const openEdit = (row) => {
         setFormError('');
+
         setForm({
             mode: row.isDefault ? 'create' : 'edit',
             lockKey: true,
@@ -152,6 +203,7 @@ function AdminSystemConfigPage() {
         event.preventDefault();
 
         const message = validateForm(form);
+
         if (message) {
             setFormError(message);
             return;
@@ -174,7 +226,10 @@ function AdminSystemConfigPage() {
             }
 
             setForm(null);
+
             setNotice(form.mode === 'create' ? 'Đã tạo cấu hình.' : 'Đã lưu thay đổi.');
+
+            setLoadError('');
             reload();
         } catch (err) {
             setFormError(err.message || 'Không thể lưu cấu hình.');
@@ -183,24 +238,35 @@ function AdminSystemConfigPage() {
         }
     };
 
-    const handleDelete = async (row) => {
-        const warning = row.known
-            ? `Xóa cấu hình "${row.configKey}"? Hệ thống sẽ dùng giá trị mặc định (${KNOWN_KEYS[row.configKey].defaultValue || 'không có'}).`
-            : `Xóa cấu hình "${row.configKey}"?`;
+    // Mở hộp thoại xác nhận xóa
+    const handleDelete = (row) => {
+        setConfirmRow(row);
+    };
 
-        if (!window.confirm(warning)) return;
+    // Thực hiện xóa sau khi người dùng xác nhận
+    const confirmDeleteConfig = async () => {
+        if (!confirmRow) return;
+
+        const row = confirmRow;
 
         try {
             await deleteSystemConfig(row.configKey);
+
             setNotice('Đã xóa cấu hình.');
+            setLoadError('');
+            setConfirmRow(null);
+
             reload();
         } catch (err) {
             setNotice('');
             setLoadError(err.message || 'Không thể xóa cấu hình.');
+
+            setConfirmRow(null);
         }
     };
 
     const rows = buildRows(configs);
+
     const formMeta = form ? KNOWN_KEYS[form.configKey.trim()] : null;
 
     return (
@@ -243,6 +309,7 @@ function AdminSystemConfigPage() {
                                     <th className="admin-col-actions">Thao tác</th>
                                 </tr>
                             </thead>
+
                             <tbody>
                                 {rows.map((row) => {
                                     const meta = KNOWN_KEYS[row.configKey];
@@ -251,16 +318,21 @@ function AdminSystemConfigPage() {
                                         <tr key={row.configKey}>
                                             <td>
                                                 <strong>{meta?.label || row.configKey}</strong>
+
                                                 {meta && <code className="admin-code">{row.configKey}</code>}
                                             </td>
+
                                             <td>
                                                 <span className="admin-value">
                                                     {row.configValue || '—'}
                                                     {meta?.unit ? ` ${meta.unit}` : ''}
                                                 </span>
+
                                                 {row.isDefault && <span className="admin-tag">Mặc định</span>}
                                             </td>
+
                                             <td className="admin-muted">{row.description || '—'}</td>
+
                                             <td className="admin-col-actions">
                                                 <button
                                                     type="button"
@@ -311,6 +383,7 @@ function AdminSystemConfigPage() {
                                       ? 'Thiết lập cấu hình'
                                       : 'Thêm cấu hình'}
                             </h2>
+
                             <button
                                 type="button"
                                 className="admin-icon-btn"
@@ -324,6 +397,7 @@ function AdminSystemConfigPage() {
 
                         <label className="admin-field">
                             <span>Khóa cấu hình</span>
+
                             <input
                                 type="text"
                                 value={form.configKey}
@@ -331,13 +405,20 @@ function AdminSystemConfigPage() {
                                 disabled={form.lockKey}
                                 placeholder="VD: CANCEL_MIN_HOURS_BEFORE"
                                 onChange={(event) =>
-                                    setForm((prev) => ({ ...prev, configKey: event.target.value.toUpperCase() }))
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        configKey: event.target.value.toUpperCase(),
+                                    }))
                                 }
                             />
                         </label>
 
                         <label className="admin-field">
-                            <span>Giá trị{formMeta?.unit ? ` (${formMeta.unit})` : ''}</span>
+                            <span>
+                                Giá trị
+                                {formMeta?.unit ? ` (${formMeta.unit})` : ''}
+                            </span>
+
                             <input
                                 type={formMeta?.type === 'number' ? 'number' : 'text'}
                                 value={form.configValue}
@@ -345,8 +426,14 @@ function AdminSystemConfigPage() {
                                 max={formMeta?.max}
                                 maxLength={255}
                                 autoFocus
-                                onChange={(event) => setForm((prev) => ({ ...prev, configValue: event.target.value }))}
+                                onChange={(event) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        configValue: event.target.value,
+                                    }))
+                                }
                             />
+
                             {formMeta?.type === 'number' && (
                                 <small>
                                     Từ {formMeta.min} đến {formMeta.max}.
@@ -356,11 +443,17 @@ function AdminSystemConfigPage() {
 
                         <label className="admin-field">
                             <span>Mô tả</span>
+
                             <textarea
                                 rows={3}
                                 value={form.description}
                                 maxLength={255}
-                                onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
+                                onChange={(event) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        description: event.target.value,
+                                    }))
+                                }
                             />
                         </label>
 
@@ -374,6 +467,7 @@ function AdminSystemConfigPage() {
                             <button type="button" className="admin-btn" onClick={() => setForm(null)} disabled={saving}>
                                 Hủy
                             </button>
+
                             <button type="submit" className="admin-btn admin-btn-primary" disabled={saving}>
                                 {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
                             </button>
@@ -381,6 +475,22 @@ function AdminSystemConfigPage() {
                     </form>
                 </div>
             )}
+
+            <ConfirmDialog
+                open={Boolean(confirmRow)}
+                title="Xác nhận xóa cấu hình"
+                message={
+                    confirmRow
+                        ? confirmRow.known
+                            ? `Xóa cấu hình "${confirmRow.configKey}"? Hệ thống sẽ dùng giá trị mặc định (${KNOWN_KEYS[confirmRow.configKey].defaultValue || 'không có'}).`
+                            : `Xóa cấu hình "${confirmRow.configKey}"?`
+                        : ''
+                }
+                confirmText="Xóa cấu hình"
+                cancelText="Hủy"
+                onCancel={() => setConfirmRow(null)}
+                onConfirm={confirmDeleteConfig}
+            />
         </section>
     );
 }

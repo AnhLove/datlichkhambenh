@@ -15,7 +15,9 @@ function HeroSection() {
                         <span>bắt đầu từ hôm nay.</span>
                     </h1>
 
-                    <p>Chủ động tìm kiếm chuyên khoa, lựa chọn bác sĩ và đăng ký lịch khám thuận tiện tại bệnh viện.</p>
+                    <p>
+                        Chủ động lựa chọn chuyên khoa, xem khung giờ khám và đăng ký lịch hẹn thuận tiện tại bệnh viện.
+                    </p>
 
                     <div className="hero-actions">
                         <Link to="/appointments" className="btn-primary">
@@ -24,8 +26,8 @@ function HeroSection() {
                             <ArrowRight size={18} />
                         </Link>
 
-                        <Link to="/doctors" className="btn-secondary">
-                            Tìm bác sĩ
+                        <Link to="/departments" className="btn-secondary">
+                            Xem chuyên khoa
                         </Link>
                     </div>
 

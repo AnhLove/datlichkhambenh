@@ -1,11 +1,10 @@
-import { ArrowRight, UserRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { UserRound } from 'lucide-react';
 
 import LocalImage from './LocalImage';
 
 import './DoctorCard.css';
 
-function DoctorCard({ doctor, to, showBio = false }) {
+function DoctorCard({ doctor, showBio = false }) {
     const experience =
         doctor.yearsExperience != null ? `${doctor.yearsExperience} năm kinh nghiệm` : 'Đang cập nhật kinh nghiệm';
 
@@ -27,11 +26,6 @@ function DoctorCard({ doctor, to, showBio = false }) {
             <p className="doctor-card-experience">{experience}</p>
 
             {showBio && <p className="doctor-card-bio">{doctor.bio || 'Thông tin giới thiệu đang được cập nhật.'}</p>}
-
-            <Link to={to} className="doctor-card-link">
-                Đặt lịch khám
-                <ArrowRight size={17} />
-            </Link>
         </article>
     );
 }

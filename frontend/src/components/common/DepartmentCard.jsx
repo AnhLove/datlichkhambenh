@@ -25,8 +25,8 @@ function DepartmentCard({ department }) {
 
                 <p>{department.description || 'Thông tin khám và tư vấn chuyên khoa.'}</p>
 
-                <Link to={`/doctors?departmentId=${department.id}`} className="department-card-link">
-                    Tìm bác sĩ
+                <Link to={`/appointments?departmentId=${department.id}`} className="department-card-link">
+                    Đặt lịch khám
                     <ArrowRight size={16} />
                 </Link>
             </div>
