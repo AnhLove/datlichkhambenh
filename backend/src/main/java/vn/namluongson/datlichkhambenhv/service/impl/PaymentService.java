@@ -27,6 +27,7 @@ import vn.namluongson.datlichkhambenhv.service.interfaces.IPaymentService;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -106,6 +107,8 @@ public class PaymentService implements IPaymentService {
 
         payment.setStatus((long) PaymentStatus.PAID.getCode());
         payment.setPaidAt(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")));
+        // Tạo mã giao dịch duy nhất
+        payment.setTransactionCode("PAY-" + UUID.randomUUID().toString().replace("-", "").toUpperCase());
         payment.setReceivedBy(getCurrentUser(currentUserUuid));
 
         Payment savedPayment = paymentRepository.save(payment);

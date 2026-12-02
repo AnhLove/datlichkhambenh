@@ -148,7 +148,7 @@ public class ExamReportService implements IExamReportService {
     @Transactional(readOnly = true)
     public ApiResponse getMyPatientReports(BasePagingRequest paging, String currentUserUuid) {
         User currentUser = getCurrentUser(currentUserUuid);
-        checkDoctorOrAdmin(currentUser);
+        checkPatient(currentUser);
 
         Sort sort = Sort.by(Sort.Direction.DESC, "issuedAt").and(Sort.by(Sort.Direction.DESC, "id"));
         Page<ExamReportResponse> reports = examReportRepository
