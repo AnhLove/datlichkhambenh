@@ -306,13 +306,13 @@ function ProfilePage({ embedded = false, section = 'profile' }) {
                     </form>
                 </div>
             ) : (
-                <div className="profile-card password-card-wrapper">
+                <div className="password-card-wrapper">
                     <ChangePasswordCard />
                 </div>
             )}
 
             <div className="profile-security-note">
-                <CheckCircle2 size={20} />
+                <ShieldCheck size={20} />
                 <p>
                     Dữ liệu cá nhân của bạn được mã hóa và bảo mật nghiêm ngặt theo quy định của Bệnh viện
                     Nam Lương Sơn.

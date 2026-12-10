@@ -71,11 +71,11 @@
     align-items: center;
     gap: 16px;
     min-width: 0;
-    padding: 22px 24px;
-    border: 1px solid var(--border, #dce8ea);
-    border-radius: 16px;
+    padding: 18px 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
     background: #fff;
-    box-shadow: var(--shadow-xs);
+    box-shadow: 0 1px 3px rgb(15 23 42 / 4%);
 }
 
 .payment-summary-icon {
@@ -111,11 +111,11 @@
 }
 
 .payment-list-section {
-    padding: 30px;
-    border: 1px solid #e6eeee;
-    border-radius: 20px;
+    padding: 24px 28px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
     background: #fff;
-    box-shadow: 0 8px 30px rgba(20, 65, 65, 0.04);
+    box-shadow: 0 1px 3px rgb(15 23 42 / 4%);
 }
 
 .payment-list-heading {
@@ -123,20 +123,23 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
 }
 
 .payment-list-heading h2 {
-    margin: 0 0 8px;
-    color: #183d3e;
-    font-size: 22px;
+    margin: 0 0 4px;
+    color: #0f172a;
+    font-size: 18px;
+    font-weight: 700;
 }
 
 .payment-list-heading p {
     margin: 0;
-    color: #718181;
-    font-size: 14px;
-    line-height: 1.6;
+    color: #64748b;
+    font-size: 13.5px;
+    line-height: 1.55;
 }
 
 .payment-refresh-button,
@@ -145,23 +148,25 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 42px;
-    padding: 10px 15px;
-    border: 1px solid #cfe4e3;
-    border-radius: 10px;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
     background: #fff;
-    color: #087f83;
-    font-size: 14px;
-    font-weight: 700;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
     transition:
-        background 0.2s ease,
-        border-color 0.2s ease;
+        background 0.15s ease,
+        color 0.15s ease,
+        border-color 0.15s ease;
 }
 
 .payment-refresh-button:hover:not(:disabled) {
-    border-color: #087f83;
-    background: #eff9f8;
+    border-color: #0b7c7f;
+    color: #075d61;
+    background: #f0f9f9;
 }
 
 .payment-refresh-button:disabled {
@@ -180,18 +185,18 @@
 
 .payment-card {
     min-width: 0;
-    padding: 24px;
-    border: 1px solid #e4ecec;
-    border-radius: 16px;
-    background: #fff;
+    padding: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #ffffff;
     transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
+        border-color 0.15s ease,
+        background-color 0.15s ease;
 }
 
 .payment-card:hover {
-    border-color: #b8dcda;
-    box-shadow: 0 7px 22px rgba(8, 127, 131, 0.06);
+    border-color: #cbd5e1;
+    background: #fcfdfe;
 }
 
 .payment-card-top {
@@ -288,8 +293,9 @@
 }
 
 .payment-amount strong {
-    color: #087f83;
-    font-size: 23px;
+    color: var(--primary, #0b7c7f);
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
     text-align: right;
 }

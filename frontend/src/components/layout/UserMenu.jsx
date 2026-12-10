@@ -1,11 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { CalendarDays, ChevronDown, ClipboardCheck, Plus, ReceiptText, UserRound } from 'lucide-react';
+import {
+    CalendarDays,
+    ChevronDown,
+    ClipboardCheck,
+    Lock,
+    Plus,
+    ReceiptText,
+    UserRound,
+} from 'lucide-react';
 
 import './UserMenu.css';
 
 const MENU_ITEMS = [
     { to: '/profile', label: 'Hồ sơ cá nhân', icon: UserRound, end: true },
+    { to: '/profile/password', label: 'Đổi mật khẩu', icon: Lock },
     { to: '/my-appointments', label: 'Lịch khám của tôi', icon: CalendarDays },
     { to: '/my-exam-reports', label: 'Kết quả khám của tôi', icon: ClipboardCheck },
     { to: '/my-payments', label: 'Lịch sử thanh toán', icon: ReceiptText },
@@ -71,25 +80,29 @@ function UserMenu({ user, onNavigate }) {
                         <span className="user-menu-avatar user-menu-avatar-lg" aria-hidden="true">
                             {getInitial(displayName)}
                         </span>
-                        <div>
+                        <div className="user-menu-profile-info">
                             <strong>{displayName}</strong>
                             {user?.email && <small>{user.email}</small>}
                         </div>
                     </div>
 
+                    <div className="user-menu-divider" aria-hidden="true" />
+
                     <nav className="user-menu-list" aria-label="Tài khoản">
                         {MENU_ITEMS.map(({ to, label, icon: Icon, end }) => (
                             <NavLink key={to} to={to} end={end} role="menuitem" onClick={handleNavigate}>
-                                <Icon size={18} />
+                                <Icon size={16} aria-hidden="true" />
                                 <span>{label}</span>
                             </NavLink>
                         ))}
                     </nav>
 
-                    <NavLink to="/appointments" role="menuitem" className="user-menu-cta" onClick={handleNavigate}>
-                        <Plus size={18} />
-                        <span>Đặt lịch khám mới</span>
-                    </NavLink>
+                    <div className="user-menu-footer">
+                        <NavLink to="/appointments" role="menuitem" className="user-menu-cta" onClick={handleNavigate}>
+                            <Plus size={15} aria-hidden="true" />
+                            <span>Đặt lịch khám mới</span>
+                        </NavLink>
+                    </div>
                 </div>
             )}
         </div>

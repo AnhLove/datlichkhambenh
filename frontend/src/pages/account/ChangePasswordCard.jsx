@@ -65,12 +65,10 @@ function ChangePasswordCard() {
     const inputType = showPassword ? 'text' : 'password';
 
     return (
-        <div className="profile-card" style={{ marginTop: 24 }}>
+        <div className="profile-card">
             <div className="profile-card-heading">
-                <div>
-                    <h2>Đổi mật khẩu</h2>
-                    <p>Nhập mật khẩu hiện tại để đặt mật khẩu mới.</p>
-                </div>
+                <h2>Đổi mật khẩu</h2>
+                <p>Nhập mật khẩu hiện tại để thiết lập mật khẩu mới an toàn hơn.</p>
             </div>
 
             <form onSubmit={handleSubmit} noValidate>
@@ -155,13 +153,13 @@ function ChangePasswordCard() {
                 </div>
 
                 <div className="profile-form-footer">
-                    <label className="profile-hint" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <label className="profile-checkbox">
                         <input
                             type="checkbox"
                             checked={showPassword}
                             onChange={(event) => setShowPassword(event.target.checked)}
                         />
-                        Hiển thị mật khẩu
+                        <span>Hiển thị mật khẩu</span>
                     </label>
 
                     <button type="submit" className="profile-button" disabled={saving}>
