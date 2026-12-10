@@ -1,142 +1,336 @@
-.site-layout {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-}
-
-.site-main {
-    flex: 1 0 auto;
-}
+/* =========================================
+   FOOTER - NAM LUONG SON HOSPITAL
+   Modern Healthcare Clinical System
+========================================= */
 
 .site-footer {
-    color: rgb(255 255 255 / 80%);
-    background: var(--text, #183b38);
+    position: relative;
+    width: 100%;
+    margin-top: 0;
+    color: #cde0e2;
+    background: linear-gradient(180deg, #0b2d34 0%, #072026 100%);
+    border-top: 3px solid var(--primary, #0b7c7f);
 }
+
+/* =========================================
+   FOOTER MAIN GRID
+========================================= */
 
 .footer-grid {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 1.1fr 1.3fr;
-    gap: 40px;
-    padding-top: 56px;
-    padding-bottom: 40px;
+    grid-template-columns: 1.35fr 0.8fr 0.95fr 1.15fr;
+    gap: 44px;
+    padding-top: 64px;
+    padding-bottom: 54px;
 }
+
+/* =========================================
+   FOOTER BRAND
+========================================= */
 
 .footer-brand {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-    color: #fff;
+    gap: 13px;
+    margin-bottom: 18px;
 }
 
 .footer-brand-mark {
     display: grid;
-    flex-shrink: 0;
     place-items: center;
+    flex-shrink: 0;
+
     width: 46px;
     height: 46px;
-    color: #fff;
-    background: var(--primary, #087f70);
-    border-radius: 12px;
+
+    color: #ffffff;
+    background: linear-gradient(145deg, #13a2a6, #0b7c7f);
+    border-radius: 13px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.footer-brand > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
 }
 
 .footer-brand strong {
-    display: block;
-    font-size: 15px;
-    line-height: 1.3;
+    color: #ffffff;
+    font-family: 'Manrope', sans-serif;
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
 }
 
 .footer-brand small {
-    color: rgb(255 255 255 / 65%);
-    font-size: 13px;
+    color: #93bcc0;
+    font-size: 11.5px;
+    line-height: 1.4;
 }
 
-.footer-about p {
+.footer-about > p {
+    max-width: 340px;
     margin: 0;
-    font-size: 14px;
-    line-height: 1.7;
+
+    color: #a9c4c7;
+    font-size: 13.5px;
+    line-height: 1.85;
 }
+
+/* =========================================
+   FOOTER HEADINGS
+========================================= */
 
 .footer-col h3 {
-    margin: 0 0 16px;
-    color: #fff;
+    position: relative;
+    margin: 4px 0 22px;
+    padding-bottom: 12px;
+
+    color: #ffffff;
     font-size: 15px;
+    font-weight: 700;
 }
+
+.footer-col h3::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+
+    width: 32px;
+    height: 2px;
+
+    background: #23b5b9;
+    border-radius: 10px;
+}
+
+/* =========================================
+   QUICK LINKS
+========================================= */
 
 .footer-links,
 .footer-hours,
 .footer-contact {
-    display: grid;
-    gap: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+
     margin: 0;
     padding: 0;
-    font-size: 14px;
     list-style: none;
 }
 
+.footer-links li {
+    display: flex;
+    align-items: center;
+}
+
 .footer-links a {
-    color: inherit;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+
+    color: #a9c4c7;
     text-decoration: none;
-    transition: color 0.2s ease;
+    font-size: 13.5px;
+    line-height: 1.6;
+
+    transition:
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.footer-links a::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    margin-right: 10px;
+
+    background: #23b5b9;
+    border-radius: 50%;
+    opacity: 0.75;
 }
 
 .footer-links a:hover {
-    color: #fff;
-    text-decoration: underline;
+    color: #ffffff;
+    transform: translateX(4px);
+}
+
+/* =========================================
+   WORKING HOURS
+========================================= */
+
+.footer-hours {
+    gap: 14px;
 }
 
 .footer-hours li {
     display: flex;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px dashed rgb(255 255 255 / 18%);
+
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.footer-hours li:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.footer-hours li span:first-child {
+    color: #a9c4c7;
 }
 
 .footer-hours li span:last-child {
-    color: #fff;
+    color: #ffffff;
     font-weight: 600;
-    white-space: nowrap;
+    text-align: right;
+}
+
+/* =========================================
+   CONTACT INFORMATION
+========================================= */
+
+.footer-contact {
+    gap: 15px;
 }
 
 .footer-contact li {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    line-height: 1.5;
+    gap: 11px;
+
+    color: #a9c4c7;
+    font-size: 13px;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
 }
 
-.footer-contact svg {
-    flex-shrink: 0;
-    margin-top: 2px;
-    color: #8ad7c4;
+.footer-contact li a {
+    color: #d6eaec;
+    transition: color 0.2s ease;
 }
+
+.footer-contact li a:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+.footer-contact li svg {
+    flex-shrink: 0;
+    margin-top: 3px;
+
+    color: #2cc5c9;
+}
+
+/* =========================================
+   FOOTER BOTTOM
+========================================= */
 
 .footer-bottom {
-    border-top: 1px solid rgb(255 255 255 / 12%);
+    background: rgba(4, 21, 26, 0.55);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .footer-bottom-inner {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding-top: 18px;
-    padding-bottom: 18px;
-    color: rgb(255 255 255 / 60%);
+    gap: 20px;
+
+    min-height: 62px;
 }
 
-@media (max-width: 960px) {
+.footer-bottom small {
+    color: #84a5a9;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* =========================================
+   RESPONSIVE - LAPTOP
+========================================= */
+
+@media (max-width: 1100px) {
     .footer-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 32px;
+        grid-template-columns: 1.2fr 0.8fr 1fr;
+        gap: 36px;
+    }
+
+    .footer-about {
+        grid-column: span 2;
     }
 }
 
-@media (max-width: 560px) {
+/* =========================================
+   RESPONSIVE - TABLET
+========================================= */
+
+@media (max-width: 768px) {
+    .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 36px 28px;
+
+        padding-top: 48px;
+        padding-bottom: 42px;
+    }
+
+    .footer-about {
+        grid-column: 1 / -1;
+    }
+
+    .footer-about > p {
+        max-width: 500px;
+    }
+}
+
+/* =========================================
+   RESPONSIVE - MOBILE
+========================================= */
+
+@media (max-width: 480px) {
     .footer-grid {
         grid-template-columns: 1fr;
+        gap: 30px;
+
         padding-top: 40px;
+        padding-bottom: 36px;
+    }
+
+    .footer-about {
+        grid-column: auto;
+    }
+
+    .footer-col h3 {
+        margin-bottom: 18px;
+    }
+
+    .footer-bottom-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 4px;
+
+        min-height: 74px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    .footer-links a {
+        transition: none;
     }
 }

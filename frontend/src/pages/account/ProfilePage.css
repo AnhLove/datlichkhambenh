@@ -1,8 +1,8 @@
 .profile-page {
     min-height: 80vh;
     padding: 36px 20px 64px;
-    background: #f4f8f8;
-    color: #243b3b;
+    background: var(--section-background, #f4f9fa);
+    color: var(--text, #0f2b33);
     font-family: inherit;
 }
 
@@ -240,19 +240,20 @@
     padding: 0 24px;
     border: none;
     border-radius: 10px;
-    background: #087f83;
+    background: linear-gradient(135deg, #109497, #0b7c7f);
     color: #fff;
     font: inherit;
     font-size: 14px;
-    font-weight: 650;
+    font-weight: 700;
     cursor: pointer;
+    box-shadow: 0 6px 16px rgba(11, 124, 127, 0.2);
     transition:
         background 0.2s,
         transform 0.1s;
 }
 
 .profile-button:hover:not(:disabled) {
-    background: #06696d;
+    background: #075d61;
 }
 
 .profile-button:disabled {

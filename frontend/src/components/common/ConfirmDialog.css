@@ -104,12 +104,13 @@
 
 .confirm-dialog-confirm {
     color: #ffffff;
-    background: #087f83;
-    border: 1px solid #087f83;
+    background: linear-gradient(135deg, #109497, #0b7c7f);
+    border: 1px solid #0b7c7f;
 }
 
 .confirm-dialog-confirm:hover:not(:disabled) {
-    background: #06696d;
+    background: #075d61;
+    border-color: #075d61;
 }
 
 @keyframes confirm-dialog-appear {

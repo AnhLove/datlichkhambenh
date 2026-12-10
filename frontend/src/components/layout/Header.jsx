@@ -109,7 +109,7 @@ function Header() {
                 </Link>
 
                 <nav className="main-nav" aria-label="Điều hướng chính">
-                    <NavLink to="/" onClick={closeMenu}>
+                    <NavLink to="/" end onClick={closeMenu}>
                         Trang chủ
                     </NavLink>
 
@@ -123,6 +123,11 @@ function Header() {
 
                     <NavLink to="/medical-services" onClick={closeMenu}>
                         Dịch vụ y tế
+                    </NavLink>
+
+                    <NavLink to="/appointments" className="nav-booking-pill" onClick={closeMenu}>
+                        <CalendarDays size={15} />
+                        Đặt lịch khám
                     </NavLink>
                 </nav>
 

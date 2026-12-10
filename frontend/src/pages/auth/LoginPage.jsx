@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Clock3, HeartPulse, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import { apiPost, apiGet } from '../../services/api';
 import { unwrapData } from '../../utils/unwrap';
 import './AuthPages.css';
@@ -91,11 +92,11 @@ function LoginPage() {
                 <section className="auth-intro">
                     <div className="auth-brand">
                         <div className="auth-brand-icon" aria-hidden="true">
-                            ✚
+                            <Plus size={26} strokeWidth={3} />
                         </div>
                         <div>
-                            <p className="auth-brand-name">Đặt lịch khám bệnh</p>
-                            <p className="auth-brand-caption">Vì sức khỏe của bạn</p>
+                            <p className="auth-brand-name">Bệnh viện Nam Lương Sơn</p>
+                            <p className="auth-brand-caption">Chăm sóc tận tâm – Sức khỏe vẹn toàn</p>
                         </div>
                     </div>
 
@@ -108,21 +109,21 @@ function LoginPage() {
                     <div className="auth-features">
                         <div className="auth-feature">
                             <span className="auth-feature-icon" aria-hidden="true">
-                                ♡
+                                <HeartPulse size={20} />
                             </span>
                             <span>Đội ngũ bác sĩ tận tâm</span>
                         </div>
                         <div className="auth-feature">
                             <span className="auth-feature-icon" aria-hidden="true">
-                                ◷
+                                <Clock3 size={20} />
                             </span>
                             <span>Đặt lịch nhanh chóng</span>
                         </div>
                         <div className="auth-feature">
                             <span className="auth-feature-icon" aria-hidden="true">
-                                ✓
+                                <ShieldCheck size={20} />
                             </span>
-                            <span>Thông tin thuận tiện</span>
+                            <span>Hồ sơ bảo mật, rõ ràng</span>
                         </div>
                     </div>
                 </section>
@@ -130,7 +131,7 @@ function LoginPage() {
                 <section className="auth-card">
                     <div className="auth-card-header">
                         <div className="auth-card-icon" aria-hidden="true">
-                            ♙
+                            <UserRound size={24} />
                         </div>
                         <h2>Đăng nhập</h2>
                         <p>Vui lòng đăng nhập để tiếp tục sử dụng dịch vụ.</p>

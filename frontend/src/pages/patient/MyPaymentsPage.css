@@ -71,11 +71,11 @@
     align-items: center;
     gap: 16px;
     min-width: 0;
-    padding: 24px;
-    border: 1px solid #e6eeee;
+    padding: 22px 24px;
+    border: 1px solid var(--border, #dce8ea);
     border-radius: 16px;
     background: #fff;
-    box-shadow: 0 5px 20px rgba(20, 65, 65, 0.04);
+    box-shadow: var(--shadow-xs);
 }
 
 .payment-summary-icon {
@@ -88,8 +88,8 @@
 }
 
 .payment-total-icon {
-    color: #087f83;
-    background: #e6f5f4;
+    color: #0b7c7f;
+    background: #e6f4f4;
 }
 
 .payment-amount-icon {
@@ -98,15 +98,16 @@
 }
 
 .payment-summary-card p {
-    margin: 0 0 8px;
-    color: #667777;
+    margin: 0 0 6px;
+    color: var(--muted, #5c747c);
     font-size: 13px;
 }
 
 .payment-summary-card strong {
     overflow-wrap: anywhere;
-    color: #173f40;
+    color: var(--text, #0f2b33);
     font-size: 23px;
+    font-variant-numeric: tabular-nums;
 }
 
 .payment-list-section {

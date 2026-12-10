@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { CalendarCheck2, Clock3, HeartPulse, Plus, UserPlus } from 'lucide-react';
 import { apiPost } from '../../services/api';
 import './AuthPages.css';
 
@@ -100,11 +101,11 @@ function RegisterPage() {
                 <section className="auth-intro">
                     <div className="auth-brand">
                         <div className="auth-brand-icon" aria-hidden="true">
-                            ✚
+                            <Plus size={26} strokeWidth={3} />
                         </div>
                         <div>
-                            <p className="auth-brand-name">Đặt lịch khám bệnh</p>
-                            <p className="auth-brand-caption">Vì sức khỏe của bạn</p>
+                            <p className="auth-brand-name">Bệnh viện Nam Lương Sơn</p>
+                            <p className="auth-brand-caption">Chăm sóc tận tâm – Sức khỏe vẹn toàn</p>
                         </div>
                     </div>
 
@@ -114,19 +115,19 @@ function RegisterPage() {
                     <div className="auth-features">
                         <div className="auth-feature">
                             <span className="auth-feature-icon" aria-hidden="true">
-                                ✓
+                                <CalendarCheck2 size={20} />
                             </span>
                             <span>Quản lý lịch hẹn</span>
                         </div>
                         <div className="auth-feature">
                             <span className="auth-feature-icon" aria-hidden="true">
-                                ◷
+                                <Clock3 size={20} />
                             </span>
                             <span>Chủ động thời gian</span>
                         </div>
                         <div className="auth-feature">
                             <span className="auth-feature-icon" aria-hidden="true">
-                                ♡
+                                <HeartPulse size={20} />
                             </span>
                             <span>Chăm sóc thuận tiện</span>
                         </div>
@@ -136,7 +137,7 @@ function RegisterPage() {
                 <section className="auth-card auth-card-register">
                     <div className="auth-card-header">
                         <div className="auth-card-icon" aria-hidden="true">
-                            ♙
+                            <UserPlus size={24} />
                         </div>
                         <h2>Đăng ký tài khoản</h2>
                         <p>Vui lòng điền thông tin để tạo tài khoản bệnh nhân.</p>

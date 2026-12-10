@@ -14,20 +14,30 @@ function DepartmentCard({ department }) {
                     folder="departments"
                     name={department.name}
                     alt=""
-                    fallback={getSpecialtyIconElement(department.name, { size: 52, strokeWidth: 1.3 })}
+                    fallback={getSpecialtyIconElement(department.name, {
+                        size: 38,
+                        strokeWidth: 1.5,
+                    })}
                 />
-
-                <span className="department-card-icon">{getSpecialtyIconElement(department.name, { size: 22 })}</span>
             </div>
 
             <div className="department-card-body">
-                <h3>{department.name}</h3>
+                <div className="department-card-title">
+                    <span className="department-card-icon" aria-hidden="true">
+                        {getSpecialtyIconElement(department.name, {
+                            size: 18,
+                            strokeWidth: 1.8,
+                        })}
+                    </span>
+
+                    <h3>{department.name}</h3>
+                </div>
 
                 <p>{department.description || 'Thông tin khám và tư vấn chuyên khoa.'}</p>
 
                 <Link to={`/appointments?departmentId=${department.id}`} className="department-card-link">
                     Đặt lịch khám
-                    <ArrowRight size={16} />
+                    <ArrowRight size={15} aria-hidden="true" />
                 </Link>
             </div>
         </article>

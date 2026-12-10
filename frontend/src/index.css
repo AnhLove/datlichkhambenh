@@ -1,23 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 
 :root {
-    font-family: 'Be Vietnam Pro', Arial, sans-serif;
-    color: #183b38;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    color: #0f2b33;
     background: #ffffff;
+
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-
-    font-optical-sizing: auto;
     font-weight: 400;
-}
-
-#root {
-    width: 100%;
-    min-height: 100vh;
-    margin: 0;
-    padding: 0;
 }
 
 *,
@@ -29,13 +21,20 @@
 html {
     min-width: 320px;
     scroll-behavior: smooth;
-    scroll-padding-top: 24px;
+    scroll-padding-top: 88px;
 }
 
 body {
     min-width: 320px;
     min-height: 100vh;
     margin: 0;
+    color: #0f2b33;
+    background: #ffffff;
+}
+
+#root {
+    width: 100%;
+    min-height: 100vh;
 }
 
 button,
@@ -51,15 +50,36 @@ select {
     -webkit-tap-highlight-color: transparent;
 }
 
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: 'Manrope', 'Be Vietnam Pro', sans-serif;
+    letter-spacing: -0.02em;
+}
+
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
-    outline: 3px solid #8ad7c4;
-    outline-offset: 3px;
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #0b7c7f;
+    outline-offset: 2px;
+}
+
+img {
+    display: block;
+    max-width: 100%;
 }
 
 ::selection {
     color: #ffffff;
-    background: #087f70;
+    background: #0b7c7f;
 }

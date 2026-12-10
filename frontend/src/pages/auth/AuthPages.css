@@ -1,23 +1,24 @@
 :root {
-    --auth-primary: #087f83;
-    --auth-primary-hover: #066b6e;
-    --auth-primary-light: #e2f3f1;
-    --auth-text: #173e39;
-    --auth-muted: #647873;
-    --auth-border: #d7e7e3;
+    --auth-primary: #0b7c7f;
+    --auth-primary-hover: #075d61;
+    --auth-primary-light: #e6f4f4;
+    --auth-text: #0f2b33;
+    --auth-muted: #5c747c;
+    --auth-border: #c2d6da;
 }
 
-/* Header fixed cao 84px desktop; auth page cần chừa chỗ */
+/* Header fixed cao ~78px desktop; auth page cần chừa chỗ */
 .auth-page {
-    min-height: 100vh;
-    padding: 120px 24px 48px;
+    min-height: calc(100vh - 78px);
+    padding: 48px 24px 56px;
     display: flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
     background:
-        radial-gradient(ellipse at top left, #e4f4f2 0%, transparent 45%),
-        linear-gradient(135deg, #f0f9f8 0%, #fbfdfc 55%, #e8f5f3 100%);
+        radial-gradient(ellipse at top left, rgba(11, 124, 127, 0.08) 0%, transparent 45%),
+        radial-gradient(ellipse at bottom right, rgba(224, 159, 62, 0.06) 0%, transparent 45%),
+        linear-gradient(135deg, #f2f9fa 0%, #ffffff 55%, #eef7f7 100%);
 }
 
 .auth-container {
@@ -43,15 +44,15 @@
 }
 
 .auth-brand-icon {
-    width: 52px;
-    height: 52px;
+    width: 50px;
+    height: 50px;
     display: grid;
     place-items: center;
     flex-shrink: 0;
     border-radius: 14px;
-    background: var(--auth-primary);
+    background: linear-gradient(145deg, #109497, #0b7c7f);
     color: #fff;
-    font-size: 27px;
+    box-shadow: 0 6px 16px rgba(11, 124, 127, 0.22);
 }
 
 .auth-brand-name {
@@ -116,10 +117,11 @@
     min-width: 0;
     padding: 36px;
     box-sizing: border-box;
-    border: 1px solid #e0ece8;
+    border: 1px solid #dce8ea;
+    border-top: 3px solid var(--auth-primary);
     border-radius: 20px;
-    background: rgba(255, 255, 255, 0.97);
-    box-shadow: 0 20px 60px rgba(23, 80, 70, 0.1);
+    background: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 20px 56px rgba(15, 43, 51, 0.08), 0 4px 14px rgba(15, 43, 51, 0.04);
 }
 
 .auth-card-header {
@@ -260,12 +262,13 @@
     min-height: 48px;
     padding: 12px 18px;
     border: none;
-    border-radius: 9px;
-    background: var(--auth-primary);
+    border-radius: 10px;
+    background: linear-gradient(135deg, #109497, #0b7c7f);
     color: #fff;
     font-size: 15px;
     font-weight: 700;
     cursor: pointer;
+    box-shadow: 0 6px 16px rgba(11, 124, 127, 0.22);
     transition:
         background 0.2s,
         transform 0.2s,

@@ -34,9 +34,9 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    color: var(--primary, #087f70);
+    color: var(--primary, #0b7c7f);
     background: var(--white, #fff);
-    border: 1px solid var(--border, #e2ece9);
+    border: 1px solid var(--border, #dce8ea);
     border-radius: 50%;
     cursor: pointer;
     transition:
@@ -45,8 +45,8 @@
 }
 
 .doctor-showcase-arrow:hover {
-    background: var(--primary-light, #e8f6f2);
-    border-color: var(--primary, #087f70);
+    background: var(--primary-light, #e6f4f4);
+    border-color: var(--primary, #0b7c7f);
 }
 
 .doctor-showcase-all {
@@ -58,13 +58,13 @@
     color: #fff;
     font-weight: 700;
     text-decoration: none;
-    background: var(--primary, #087f70);
+    background: var(--primary, #0b7c7f);
     border-radius: 999px;
     transition: background 0.2s ease;
 }
 
 .doctor-showcase-all:hover {
-    background: var(--primary-dark, #075e55);
+    background: var(--primary-dark, #075d61);
 }
 
 /* ---------- Danh sách cuộn ngang ---------- */

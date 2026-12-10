@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, Clock3, UserRound, AlertCircle, LoaderCircle } from 'lucide-react';
 
 import { getDepartments } from '../../services/departmentService';
-import { searchDoctors } from '../../services/doctorService';
 import { getAvailableSlots, createAppointment } from '../../services/appointmentService';
 import { getUserByUuid } from '../../services/receptionService';
 import { unwrapData, unwrapList } from '../../utils/unwrap';
@@ -13,6 +12,7 @@ import './ReceptionPages.css';
 
 function formatDate(value) {
     if (!value) return '';
+
     const [year, month, day] = value.split('-');
     return `${day}/${month}/${year}`;
 }
@@ -27,12 +27,10 @@ function ReceptionBookingPage() {
     const [patientError, setPatientError] = useState('');
 
     const [departments, setDepartments] = useState([]);
-    const [allDoctors, setAllDoctors] = useState([]);
     const [loadingData, setLoadingData] = useState(true);
     const [dataError, setDataError] = useState('');
 
     const [departmentId, setDepartmentId] = useState('');
-    const [doctorUuid, setDoctorUuid] = useState('');
     const [appointmentDate, setAppointmentDate] = useState('');
     const [timeSlot, setTimeSlot] = useState('');
     const [reason, setReason] = useState('');
@@ -46,19 +44,6 @@ function ReceptionBookingPage() {
 
     const today = getTodayString();
 
-    const selectedDepartment = useMemo(
-        () => departments.find((department) => String(department.id) === departmentId),
-        [departments, departmentId]
-    );
-
-    // Danh sách bác sĩ không có departmentId nên ghép theo tên chuyên khoa, giống trang đặt lịch của bệnh nhân
-    const doctors = useMemo(() => {
-        if (!selectedDepartment) return [];
-        return allDoctors.filter((doctor) => doctor.departmentName === selectedDepartment.name);
-    }, [allDoctors, selectedDepartment]);
-
-    const selectedDoctor = useMemo(() => doctors.find((doctor) => doctor.uuid === doctorUuid), [doctors, doctorUuid]);
-
     // Thông tin bệnh nhân được chọn từ trang Bệnh nhân
     useEffect(() => {
         if (!patientUuid) return undefined;
@@ -68,6 +53,7 @@ function ReceptionBookingPage() {
         async function loadPatient() {
             try {
                 const data = unwrapData(await getUserByUuid(patientUuid));
+
                 if (cancelled) return;
 
                 if (!data || Number(data.role) !== 1) {
@@ -83,9 +69,12 @@ function ReceptionBookingPage() {
                 setPatient(data);
             } catch (err) {
                 if (cancelled) return;
+
                 setPatientError(err?.message || 'Không thể tải thông tin bệnh nhân.');
             } finally {
-                if (!cancelled) setLoadingPatient(false);
+                if (!cancelled) {
+                    setLoadingPatient(false);
+                }
             }
         }
 
@@ -96,22 +85,26 @@ function ReceptionBookingPage() {
         };
     }, [patientUuid]);
 
+    // Tải danh sách chuyên khoa
     useEffect(() => {
         let cancelled = false;
 
         async function loadData() {
             try {
-                const [departmentData, doctorData] = await Promise.all([getDepartments(), searchDoctors('', '')]);
+                const departmentData = await getDepartments();
+
                 if (cancelled) return;
 
                 setDepartments(unwrapList(departmentData));
-                setAllDoctors(unwrapList(doctorData));
                 setDataError('');
             } catch (err) {
                 if (cancelled) return;
-                setDataError(err?.message || 'Không thể tải danh sách chuyên khoa và bác sĩ.');
+
+                setDataError(err?.message || 'Không thể tải danh sách chuyên khoa.');
             } finally {
-                if (!cancelled) setLoadingData(false);
+                if (!cancelled) {
+                    setLoadingData(false);
+                }
             }
         }
 
@@ -122,9 +115,9 @@ function ReceptionBookingPage() {
         };
     }, []);
 
-    // Khung giờ trống theo bác sĩ và ngày
+    // Lấy khung giờ trống theo chuyên khoa và ngày khám
     useEffect(() => {
-        if (!doctorUuid || !appointmentDate) return undefined;
+        if (!departmentId || !appointmentDate) return undefined;
 
         let cancelled = false;
 
@@ -132,18 +125,24 @@ function ReceptionBookingPage() {
             setLoadingSlots(true);
 
             try {
-                const data = unwrapList(await getAvailableSlots(doctorUuid, appointmentDate));
+                const data = unwrapList(await getAvailableSlots(Number(departmentId), appointmentDate));
+
                 if (cancelled) return;
 
                 setSlots(data);
+
                 setTimeSlot((current) => (data.some((slot) => slot.timeSlot === current) ? current : ''));
             } catch (err) {
                 if (cancelled) return;
+
                 setSlots([]);
                 setTimeSlot('');
+
                 setFormError(err?.message || 'Không thể tải khung giờ. Vui lòng thử lại.');
             } finally {
-                if (!cancelled) setLoadingSlots(false);
+                if (!cancelled) {
+                    setLoadingSlots(false);
+                }
             }
         }
 
@@ -152,11 +151,11 @@ function ReceptionBookingPage() {
         return () => {
             cancelled = true;
         };
-    }, [doctorUuid, appointmentDate, slotReloadCount]);
+    }, [departmentId, appointmentDate, slotReloadCount]);
 
-    const resetFrom = (level) => {
-        if (level <= 1) setDoctorUuid('');
-        if (level <= 2) setAppointmentDate('');
+    // Reset ngày và giờ khi thay đổi chuyên khoa
+    const resetFrom = () => {
+        setAppointmentDate('');
         setTimeSlot('');
         setSlots([]);
         setLoadingSlots(false);
@@ -165,19 +164,17 @@ function ReceptionBookingPage() {
 
     const handleDepartmentChange = (event) => {
         setDepartmentId(event.target.value);
-        resetFrom(1);
-    };
-
-    const handleDoctorChange = (event) => {
-        setDoctorUuid(event.target.value);
-        resetFrom(2);
+        resetFrom();
     };
 
     const handleDateChange = (event) => {
         setAppointmentDate(event.target.value);
-        resetFrom(3);
+        setTimeSlot('');
+        setSlots([]);
+        setFormError('');
     };
 
+    // Tạo lịch khám hộ bệnh nhân
     const handleSubmit = async (event) => {
         event.preventDefault();
 
@@ -190,8 +187,8 @@ function ReceptionBookingPage() {
             return;
         }
 
-        if (!departmentId || !doctorUuid || !appointmentDate || !timeSlot) {
-            setFormError('Vui lòng chọn đầy đủ chuyên khoa, bác sĩ, ngày và giờ khám.');
+        if (!departmentId || !appointmentDate || !timeSlot) {
+            setFormError('Vui lòng chọn đầy đủ chuyên khoa, ngày và giờ khám.');
             return;
         }
 
@@ -202,6 +199,7 @@ function ReceptionBookingPage() {
 
         if (!slots.some((slot) => slot.timeSlot === timeSlot)) {
             setFormError('Khung giờ đã chọn không còn khả dụng. Vui lòng chọn lại.');
+
             setTimeSlot('');
             setSlotReloadCount((count) => count + 1);
             return;
@@ -215,7 +213,6 @@ function ReceptionBookingPage() {
             setSubmitting(true);
 
             await createAppointment({
-                doctorUuid,
                 departmentId: Number(departmentId),
                 appointmentDate: bookedDate,
                 timeSlot: bookedSlot,
@@ -223,7 +220,7 @@ function ReceptionBookingPage() {
                 patientUuid: patient.uuid,
             });
 
-            // Chuyển sang đúng ngày vừa đặt để lễ tân xác nhận lịch ngay
+            // Chuyển sang danh sách lịch hẹn đúng ngày vừa tạo
             navigate(`/reception/appointments?date=${bookedDate}`, {
                 state: {
                     message: `Đã tạo lịch ${bookedSlot} ngày ${formatDate(bookedDate)} cho ${patientName}. Hãy xác nhận lịch để tiếp tục.`,
@@ -231,6 +228,7 @@ function ReceptionBookingPage() {
             });
         } catch (err) {
             setFormError(err?.message || 'Không thể đặt lịch. Vui lòng thử lại.');
+
             setSlotReloadCount((count) => count + 1);
         } finally {
             setSubmitting(false);
@@ -247,9 +245,12 @@ function ReceptionBookingPage() {
                         <CalendarDays size={16} />
                         QUẦY TIẾP ĐÓN
                     </span>
+
                     <h1>Đặt lịch hộ bệnh nhân</h1>
-                    <p>Chọn chuyên khoa, bác sĩ và giờ khám trống cho bệnh nhân đang ở quầy hoặc gọi điện.</p>
+
+                    <p>Chọn chuyên khoa, ngày và giờ khám cho bệnh nhân đang ở quầy hoặc gọi điện.</p>
                 </div>
+
                 <CalendarDays className="doctor-page-hero-icon" size={64} strokeWidth={1.3} />
             </section>
 
@@ -262,8 +263,11 @@ function ReceptionBookingPage() {
                 {!patientUuid ? (
                     <div className="doctor-state">
                         <UserRound size={34} />
+
                         <h3>Chưa chọn bệnh nhân</h3>
+
                         <p>Hãy chọn một bệnh nhân ở trang Hồ sơ bệnh nhân rồi bấm &quot;Đặt lịch khám&quot;.</p>
+
                         <Link
                             to="/reception/patients"
                             className="doctor-primary-button"
@@ -275,13 +279,17 @@ function ReceptionBookingPage() {
                 ) : loadingPatient ? (
                     <div className="doctor-state" role="status">
                         <span className="doctor-spinner" />
+
                         <h3>Đang tải thông tin bệnh nhân</h3>
+
                         <p>Vui lòng đợi trong giây lát.</p>
                     </div>
                 ) : patientError ? (
                     <div className="doctor-state doctor-state-error">
                         <AlertCircle size={30} />
+
                         <h3>Không thể đặt lịch</h3>
+
                         <p>{patientError}</p>
                     </div>
                 ) : (
@@ -290,9 +298,11 @@ function ReceptionBookingPage() {
                             <span className="doctor-summary-icon">
                                 <UserRound size={21} />
                             </span>
+
                             <div>
                                 <small>Đặt lịch cho bệnh nhân</small>
                                 <strong>{patient?.fullName}</strong>
+
                                 <span>{[patient?.phone, patient?.email].filter(Boolean).join(' · ')}</span>
                             </div>
                         </div>
@@ -310,6 +320,7 @@ function ReceptionBookingPage() {
                                     <span>
                                         Chuyên khoa <b>*</b>
                                     </span>
+
                                     <select
                                         value={departmentId}
                                         onChange={handleDepartmentChange}
@@ -318,6 +329,7 @@ function ReceptionBookingPage() {
                                         <option value="">
                                             {loadingData ? 'Đang tải chuyên khoa...' : 'Chọn chuyên khoa'}
                                         </option>
+
                                         {departments.map((department) => (
                                             <option key={department.id} value={String(department.id)}>
                                                 {department.name}
@@ -326,39 +338,17 @@ function ReceptionBookingPage() {
                                     </select>
                                 </label>
 
-                                <label className="reception-input">
-                                    <span>
-                                        Bác sĩ <b>*</b>
-                                    </span>
-                                    <select
-                                        value={doctorUuid}
-                                        onChange={handleDoctorChange}
-                                        disabled={!departmentId || loadingData || submitting}
-                                    >
-                                        <option value="">
-                                            {departmentId ? 'Chọn bác sĩ' : 'Chọn chuyên khoa trước'}
-                                        </option>
-                                        {doctors.map((doctor) => (
-                                            <option key={doctor.uuid} value={doctor.uuid}>
-                                                {doctor.fullName}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {departmentId && !loadingData && doctors.length === 0 && (
-                                        <small>Chuyên khoa này chưa có bác sĩ.</small>
-                                    )}
-                                </label>
-
                                 <label className="reception-input reception-input-full">
                                     <span>
                                         Ngày khám <b>*</b>
                                     </span>
+
                                     <input
                                         type="date"
                                         value={appointmentDate}
                                         min={today}
                                         onChange={handleDateChange}
-                                        disabled={!doctorUuid || submitting}
+                                        disabled={!departmentId || submitting}
                                     />
                                 </label>
                             </div>
@@ -368,8 +358,8 @@ function ReceptionBookingPage() {
                                     Khung giờ <b>*</b>
                                 </span>
 
-                                {!doctorUuid || !appointmentDate ? (
-                                    <p className="reception-hint">Chọn bác sĩ và ngày khám trước.</p>
+                                {!departmentId || !appointmentDate ? (
+                                    <p className="reception-hint">Chọn chuyên khoa và ngày khám trước.</p>
                                 ) : loadingSlots ? (
                                     <p className="reception-hint" role="status">
                                         <LoaderCircle size={17} className="doctor-spin" />
@@ -377,8 +367,7 @@ function ReceptionBookingPage() {
                                     </p>
                                 ) : slots.length === 0 ? (
                                     <p className="reception-hint">
-                                        Không còn khung giờ trống ngày này (bác sĩ nghỉ, chưa được duyệt ca hoặc đã kín
-                                        lịch). Hãy chọn ngày khác.
+                                        Không còn khung giờ trống ngày này. Hãy chọn ngày khác.
                                     </p>
                                 ) : (
                                     <>
@@ -387,7 +376,9 @@ function ReceptionBookingPage() {
                                                 <button
                                                     key={slot.timeSlot}
                                                     type="button"
-                                                    className={`reception-slot ${timeSlot === slot.timeSlot ? 'reception-slot-selected' : ''}`}
+                                                    className={`reception-slot ${
+                                                        timeSlot === slot.timeSlot ? 'reception-slot-selected' : ''
+                                                    }`}
                                                     aria-pressed={timeSlot === slot.timeSlot}
                                                     disabled={submitting}
                                                     onClick={() => {
@@ -400,6 +391,7 @@ function ReceptionBookingPage() {
                                                 </button>
                                             ))}
                                         </div>
+
                                         <p className="reception-hint">Khung giờ đã bắt đầu sẽ không hiển thị.</p>
                                     </>
                                 )}
@@ -407,6 +399,7 @@ function ReceptionBookingPage() {
 
                             <label className="doctor-form-field">
                                 <span>Lý do khám</span>
+
                                 <textarea
                                     value={reason}
                                     onChange={(event) => setReason(event.target.value)}
@@ -415,14 +408,15 @@ function ReceptionBookingPage() {
                                     placeholder="Ví dụ: Khám định kỳ, đau đầu kéo dài..."
                                     disabled={submitting}
                                 />
+
                                 <small>{reason.length}/500 ký tự</small>
                             </label>
 
-                            {selectedDoctor && timeSlot && appointmentDate && (
+                            {timeSlot && appointmentDate && (
                                 <p className="reception-summary">
                                     Lịch sẽ tạo: <strong>{timeSlot}</strong> ngày{' '}
-                                    <strong>{formatDate(appointmentDate)}</strong>, bác sĩ{' '}
-                                    <strong>{selectedDoctor.fullName}</strong>.
+                                    <strong>{formatDate(appointmentDate)}</strong>. Bác sĩ sẽ được phân công khi bệnh
+                                    nhân check-in.
                                 </p>
                             )}
 
@@ -441,6 +435,7 @@ function ReceptionBookingPage() {
                                 >
                                     Hủy
                                 </Link>
+
                                 <button type="submit" className="doctor-primary-button" disabled={!canSubmit}>
                                     {submitting ? 'Đang đặt lịch...' : 'Tạo lịch hẹn'}
                                 </button>

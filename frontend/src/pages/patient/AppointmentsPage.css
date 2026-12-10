@@ -1,51 +1,53 @@
 .appointments-page {
     min-height: 70vh;
-    padding: 48px 0 80px;
-    background: var(--section-background, #f7fafb);
+    padding: 44px 0 80px;
+    background: var(--section-background, #f4f9fa);
 }
 
 .appointments-container {
-    max-width: 1100px;
+    max-width: 1120px;
 }
 
 .appointments-back {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 28px;
-    color: var(--primary, #087f70);
+    margin-bottom: 24px;
+    color: var(--primary, #0b7c7f);
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
     text-decoration: none;
 }
 
 .appointments-back:hover {
-    color: var(--primary-dark, #075e55);
+    color: var(--primary-dark, #075d61);
+    text-decoration: underline;
 }
 
 .appointments-heading {
-    margin-bottom: 32px;
+    margin-bottom: 30px;
 }
 
 .appointments-heading h1 {
     margin: 10px 0;
-    color: var(--text, #183b38);
+    color: var(--text, #0f2b33);
     font-size: clamp(28px, 4vw, 38px);
+    font-weight: 800;
     line-height: 1.25;
 }
 
 .appointments-heading p {
     max-width: 620px;
     margin: 0;
-    color: var(--muted, #687e7a);
+    color: var(--muted, #5c747c);
     font-size: 15px;
-    line-height: 1.8;
+    line-height: 1.75;
 }
 
 /* ===== LAYOUT ===== */
 .appointments-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
     align-items: start;
     gap: 24px;
 }
@@ -54,10 +56,14 @@
 .booking-summary {
     min-width: 0;
     padding: 28px;
-    border: 1px solid var(--border, #e2ece9);
-    border-radius: var(--radius-lg, 14px);
+    border: 1px solid var(--border, #dce8ea);
+    border-radius: var(--radius-lg, 16px);
     background: #fff;
-    box-shadow: var(--shadow-sm, 0 8px 24px rgb(20 77 63 / 6%));
+    box-shadow: var(--shadow-sm);
+}
+
+.appointments-layout > .booking-summary {
+    border-top: 3px solid var(--primary, #0b7c7f);
 }
 
 /* ===== FORM ===== */
@@ -85,21 +91,22 @@
     height: 34px;
     flex-shrink: 0;
     place-items: center;
-    border-radius: 50%;
-    background: var(--primary-light, #e8f6f2);
-    color: var(--primary-dark, #075e55);
-    font-weight: 700;
+    border-radius: 10px;
+    background: var(--primary-light, #e6f4f4);
+    color: var(--primary-dark, #075d61);
+    font-weight: 800;
 }
 
 .appointment-section-heading h2 {
-    margin: 2px 0 5px;
-    color: var(--text, #183b38);
+    margin: 2px 0 4px;
+    color: var(--text, #0f2b33);
     font-size: 18px;
+    font-weight: 700;
 }
 
 .appointment-section-heading p {
     margin: 0;
-    color: var(--muted, #687e7a);
+    color: var(--muted, #5c747c);
     font-size: 13px;
     line-height: 1.6;
 }
@@ -108,13 +115,13 @@
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
 }
 
 .appointment-field > span {
-    color: var(--text, #183b38);
-    font-size: 14px;
-    font-weight: 600;
+    color: var(--text, #0f2b33);
+    font-size: 13.5px;
+    font-weight: 700;
 }
 
 .appointment-field > span b {
@@ -126,11 +133,12 @@
 .appointment-date-input {
     width: 100%;
     min-width: 0;
-    border: 1px solid var(--border, #e2ece9);
-    border-radius: 8px;
-    background: #fff;
-    color: var(--text, #183b38);
+    border: 1px solid var(--border-strong, #c2d6da);
+    border-radius: 10px;
+    background: var(--surface-soft, #f8fbfc);
+    color: var(--text, #0f2b33);
     font-size: 14px;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .appointment-field select {
@@ -203,33 +211,37 @@
 .appointment-slot {
     display: inline-flex;
     min-width: 0;
-    min-height: 43px;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    padding: 8px;
-    border: 1px solid var(--border, #e2ece9);
-    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-strong, #c2d6da);
+    border-radius: 10px;
     background: #fff;
-    color: var(--text, #183b38);
-    font-size: 12px;
+    color: var(--text, #0f2b33);
+    font-size: 13px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
     transition:
         border-color 0.18s,
         background 0.18s,
-        color 0.18s;
+        color 0.18s,
+        box-shadow 0.18s;
 }
 
 .appointment-slot:hover {
-    border-color: var(--primary, #087f70);
-    color: var(--primary-dark, #075e55);
+    border-color: var(--primary, #0b7c7f);
+    background: #f3fafb;
+    color: var(--primary-dark, #075d61);
 }
 
 .appointment-slot.selected {
-    border-color: var(--primary, #087f70);
-    background: var(--primary-light, #e8f6f2);
-    color: var(--primary-dark, #075e55);
+    border-color: var(--primary, #0b7c7f);
+    background: var(--primary, #0b7c7f);
+    color: #fff;
+    box-shadow: 0 4px 12px rgb(11 124 127 / 22%);
 }
 
 .appointment-feedback {
@@ -260,18 +272,20 @@
     min-height: 48px;
     align-items: center;
     justify-content: center;
-    padding: 12px 18px;
+    padding: 12px 20px;
     border: 0;
-    border-radius: 8px;
-    background: var(--primary, #087f70);
+    border-radius: 10px;
+    background: linear-gradient(135deg, #109497, #0b7c7f);
     color: #fff;
-    font-size: 14px;
+    font-size: 14.5px;
     font-weight: 700;
-    transition: background 0.18s;
+    box-shadow: 0 6px 16px rgb(11 124 127 / 20%);
+    transition: background 0.18s, transform 0.18s;
 }
 
 .appointment-submit:hover:not(:disabled) {
-    background: var(--primary-dark, #075e55);
+    background: var(--primary-dark, #075d61);
+    transform: translateY(-1px);
 }
 
 .appointment-submit:disabled {

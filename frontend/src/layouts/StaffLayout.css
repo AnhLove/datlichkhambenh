@@ -1,14 +1,14 @@
 .doctor-layout {
-    --doctor-primary: #087f83;
-    --doctor-primary-dark: #06696d;
-    --doctor-primary-light: #e8f5f4;
-    --doctor-text: #183536;
-    --doctor-muted: #718585;
-    --doctor-border: #e5eeee;
+    --doctor-primary: #0b7c7f;
+    --doctor-primary-dark: #075d61;
+    --doctor-primary-light: #e6f4f4;
+    --doctor-text: #0f2b33;
+    --doctor-muted: #5c747c;
+    --doctor-border: #dce8ea;
 
     display: flex;
     min-height: 100vh;
-    background: #f5f8f8;
+    background: #f4f9fa;
     color: var(--doctor-text);
 }
 
@@ -40,11 +40,12 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     color: #fff;
-    background: var(--doctor-primary);
-    border-radius: 13px;
+    background: linear-gradient(145deg, #109497, #0b7c7f);
+    border-radius: 12px;
+    box-shadow: 0 5px 14px rgb(11 124 127 / 20%);
 }
 
 .doctor-brand-text {

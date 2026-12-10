@@ -10,9 +10,10 @@
     align-items: center;
     gap: 14px;
     padding: 18px 20px;
-    border: 1px solid #e3eeeb;
+    border: 1px solid #dce8ea;
     border-radius: 16px;
     background: #ffffff;
+    box-shadow: 0 2px 8px rgb(15 43 51 / 4%);
 }
 
 .doctor-dashboard__stat-icon {
@@ -22,16 +23,17 @@
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: #e6f4f1;
-    color: #0f766e;
+    background: #e6f4f4;
+    color: #0b7c7f;
 }
 
 .doctor-dashboard__stat-value {
     display: block;
     font-size: 1.6rem;
-    font-weight: 700;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     line-height: 1.1;
-    color: #12332f;
+    color: #0f2b33;
 }
 
 .doctor-dashboard__stat-label {

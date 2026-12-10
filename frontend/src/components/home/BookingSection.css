@@ -1,134 +1,242 @@
+/* =========================================
+   BOOKING SECTION - CLINICAL BOOKING
+========================================= */
+
 .booking-section {
-    width: min(1180px, calc(100% - 48px));
+    position: relative;
+    z-index: 2;
+    width: min(1160px, calc(100% - 48px));
     margin: 0 auto;
-    padding: 64px 0;
+    padding: 40px 0 68px;
+    background: var(--page-background);
 }
 
+/* HEADING */
+
 .booking-heading {
-    margin-bottom: 28px;
+    max-width: 640px;
+    margin: 0 auto 24px;
     text-align: center;
 }
 
-.section-kicker {
-    color: #087f70;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1px;
+.booking-heading .section-kicker {
+    margin-bottom: 10px;
 }
 
 .booking-heading h2 {
-    margin: 12px 0;
-    color: #183b38;
-    font-size: clamp(26px, 3vw, 34px);
+    margin: 0;
+    color: var(--text);
+    font-family: 'Manrope', sans-serif;
+    font-size: clamp(25px, 3vw, 33px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.3;
 }
 
-.booking-heading p,
-.booking-note {
-    color: #687e7a;
+.booking-heading p {
+    margin: 10px 0 0;
+    color: var(--muted);
     font-size: 14px;
-    line-height: 1.7;
+    line-height: 1.75;
 }
+
+/* BOOKING FORM */
 
 .booking-panel {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
     align-items: end;
-    gap: 20px;
-    padding: 28px;
-    border: 1px solid #e2ece9;
-    border-radius: 10px;
-    background: #fff;
+    gap: 18px;
+    padding: 26px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--primary);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
 }
 
+/* FIELDS */
+
 .booking-field {
-    display: grid;
-    gap: 10px;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .booking-field > span {
-    color: #35564f;
+    color: var(--text);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .booking-field select,
-.booking-date-input {
-    width: 100%;
-    min-height: 48px;
-    border: 1px solid #d7e4df;
-    border-radius: 6px;
-    background: #fff;
-}
-
-.booking-field select {
-    padding: 0 12px;
-    color: #35564f;
-}
-
-.booking-date-input {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 12px;
-    color: #087f70;
-}
-
 .booking-date-input input {
     width: 100%;
     min-width: 0;
-    height: 44px;
-    border: 0;
+    height: 48px;
+    padding: 0 14px;
+    color: var(--text);
+    background: var(--surface-soft);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     outline: none;
-    color: #35564f;
-    background: transparent;
-    font: inherit;
-    font-size: 13px;
+    font-size: 14px;
+    transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .booking-field select:focus,
 .booking-date-input:focus-within {
-    border-color: #087f70;
-    outline: 2px solid #d8f0e8;
+    border-color: var(--primary);
+    background: var(--white);
+    box-shadow: 0 0 0 3px rgb(11 124 127 / 12%);
 }
 
+.booking-field select:disabled {
+    color: var(--text-light);
+    background: var(--surface-soft);
+    cursor: not-allowed;
+}
+
+/* DATE INPUT */
+
+.booking-date-input {
+    display: flex;
+    height: 48px;
+    align-items: center;
+    gap: 10px;
+    padding-left: 14px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.booking-date-input svg {
+    flex: 0 0 auto;
+    color: var(--primary);
+}
+
+.booking-date-input input {
+    height: 46px;
+    padding-left: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.booking-date-input input:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+/* SUBMIT */
+
 .booking-submit {
-    min-height: 48px;
     display: inline-flex;
+    min-width: 175px;
+    height: 48px;
     align-items: center;
     justify-content: center;
     gap: 9px;
-    padding: 0 20px;
-    border: 0;
-    border-radius: 6px;
-    color: #fff;
-    background: #087f70;
+    padding: 0 22px;
+    color: var(--white);
+    background: linear-gradient(135deg, #109497, #0b7c7f);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
     font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgb(11 124 127 / 20%);
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease,
+        border-color 0.2s ease;
 }
 
-.booking-submit:hover {
-    background: #075e55;
+.booking-submit:hover:not(:disabled) {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+    box-shadow: 0 8px 20px rgb(7 93 97 / 26%);
+    transform: translateY(-1px);
+}
+
+.booking-submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* ERROR AND NOTE */
+
+.booking-section > p[role='alert'] {
+    margin: 12px 0 0;
+    color: #b42318;
+    font-size: 13px;
+    text-align: center;
 }
 
 .booking-note {
-    margin-top: 14px;
-    text-align: center;
+    margin: 14px 0 0;
+    color: var(--muted);
     font-size: 12px;
+    line-height: 1.7;
+    text-align: center;
 }
 
-@media (max-width: 700px) {
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+    .booking-panel {
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+
+    .booking-submit {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
     .booking-section {
         width: calc(100% - 32px);
-        padding: 44px 0;
+        padding: 28px 0 44px;
+    }
+
+    .booking-heading {
+        margin-bottom: 18px;
+    }
+
+    .booking-heading h2 {
+        font-size: 25px;
+    }
+
+    .booking-heading p {
+        font-size: 13px;
     }
 
     .booking-panel {
         grid-template-columns: 1fr;
-        padding: 20px;
+        gap: 14px;
+        padding: 18px;
     }
 
     .booking-submit {
-        width: 100%;
+        grid-column: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .booking-field select,
+    .booking-date-input,
+    .booking-date-input input,
+    .booking-submit {
+        transition: none;
     }
 }

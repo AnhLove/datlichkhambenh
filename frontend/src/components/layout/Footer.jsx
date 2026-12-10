@@ -67,11 +67,11 @@ function Footer() {
                         </li>
                         <li>
                             <Phone size={18} />
-                            <span>{HOSPITAL.phone}</span>
+                            <a href={`tel:${HOSPITAL.phone}`}>{HOSPITAL.phone}</a>
                         </li>
                         <li>
                             <Mail size={18} />
-                            <span>{HOSPITAL.email}</span>
+                            <a href={`mailto:${HOSPITAL.email}`}>{HOSPITAL.email}</a>
                         </li>
                         <li>
                             <Clock3 size={18} />

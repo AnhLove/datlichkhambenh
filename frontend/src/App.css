@@ -1,26 +1,57 @@
+/* =========================================
+   NAM LUONG SON HOSPITAL
+   MODERN CLINICAL DESIGN SYSTEM
+========================================= */
+
 :root {
-    --primary: #087f70;
-    --primary-dark: #075e55;
-    --primary-light: #e8f6f2;
+    /* Brand */
+    --primary: #0b7c7f;
+    --primary-dark: #075d61;
+    --primary-light: #e6f4f4;
 
-    --text: #183b38;
-    --muted: #687e7a;
-    --border: #e2ece9;
+    /* Secondary and accent */
+    --secondary: #0f766e;
+    --secondary-light: #ebf6f5;
+
+    --accent: #e09f3e;
+    --accent-light: #fef6e7;
+
+    /* Typography */
+    --text: #0f2b33;
+    --text-body: #334e57;
+    --muted: #5c747c;
+    --text-light: #8699a0;
+
+    /* Surfaces */
     --white: #ffffff;
-
     --page-background: #ffffff;
-    --section-background: #f7fafb;
+    --section-background: #f4f9fa;
+    --surface-soft: #f8fbfc;
 
-    --container-width: 1200px;
+    /* Borders */
+    --border: #dce8ea;
+    --border-strong: #c2d6da;
+
+    /* Layout */
+    --container-width: 1220px;
     --container-padding: 24px;
 
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
+    /* Radius */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 22px;
 
-    --shadow-sm: 0 8px 24px rgb(20 77 63 / 6%);
-    --shadow-md: 0 14px 40px rgb(20 77 63 / 8%);
+    /* Shadows */
+    --shadow-xs: 0 1px 2px rgb(15 43 51 / 4%);
+    --shadow-sm: 0 2px 8px rgb(15 43 51 / 5%), 0 1px 2px rgb(15 43 51 / 4%);
+    --shadow-md: 0 12px 32px rgb(15 43 51 / 8%), 0 2px 6px rgb(15 43 51 / 4%);
+    --shadow-lg: 0 20px 50px rgb(11 124 127 / 12%), 0 6px 16px rgb(15 43 51 / 6%);
 }
+
+/* =========================================
+   ROOT
+========================================= */
 
 #root {
     width: 100%;
@@ -36,6 +67,10 @@
     background: var(--page-background);
 }
 
+/* =========================================
+   CONTAINER & SHARED TYPOGRAPHY
+========================================= */
+
 .container {
     width: 100%;
     max-width: var(--container-width);
@@ -44,6 +79,25 @@
     padding-right: var(--container-padding);
     padding-left: var(--container-padding);
 }
+
+.section-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 5px 12px;
+    color: var(--primary-dark);
+    background: var(--primary-light);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* =========================================
+   GLOBAL ELEMENTS
+========================================= */
 
 img {
     max-width: 100%;
@@ -60,16 +114,9 @@ button {
     cursor: pointer;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-    }
-}
+/* =========================================
+   RESPONSIVE
+========================================= */
 
 @media (max-width: 768px) {
     :root {
@@ -80,5 +127,16 @@ button {
 @media (max-width: 480px) {
     :root {
         --container-padding: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }

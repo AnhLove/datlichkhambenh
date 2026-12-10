@@ -1,10 +1,10 @@
 .doctor-detail-page {
     width: 100%;
-    max-width: 960px;
+    max-width: 980px;
     margin: 0 auto;
-    padding: 32px 20px 72px;
+    padding: 36px 20px 76px;
     box-sizing: border-box;
-    color: #183b3c;
+    color: var(--text, #0f2b33);
 }
 
 .doctor-detail-back {
@@ -12,32 +12,37 @@
     align-items: center;
     gap: 8px;
     margin-bottom: 20px;
-    color: #087f83;
-    font-weight: 600;
+    color: var(--primary, #0b7c7f);
+    font-size: 14px;
+    font-weight: 700;
     text-decoration: none;
 }
 
 .doctor-detail-back:hover {
+    color: var(--primary-dark, #075d61);
     text-decoration: underline;
 }
 
 .doctor-detail-state {
     padding: 56px 0;
-    color: #617576;
+    color: var(--muted, #5c747c);
     text-align: center;
 }
 
 .doctor-detail-card {
-    margin-bottom: 20px;
-    padding: 28px;
+    margin-bottom: 22px;
+    padding: 30px;
     background: #fff;
-    border: 1px solid #e1ebeb;
-    border-radius: 16px;
+    border: 1px solid var(--border, #dce8ea);
+    border-radius: var(--radius-lg, 16px);
+    box-shadow: var(--shadow-xs);
 }
 
 .doctor-detail-card h2 {
     margin: 0 0 16px;
+    color: var(--text, #0f2b33);
     font-size: 20px;
+    font-weight: 800;
 }
 
 /* ---------- Hero ---------- */
@@ -45,17 +50,21 @@
     display: flex;
     align-items: flex-start;
     gap: 28px;
+    background: linear-gradient(135deg, #f3fafb 0%, #ffffff 55%);
+    border-top: 3px solid var(--primary, #0b7c7f);
 }
 
 .doctor-detail-avatar {
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    width: 160px;
-    height: 160px;
+    width: 156px;
+    height: 156px;
     overflow: hidden;
-    color: #087f83;
-    background: #e7f5f4;
+    color: var(--primary, #0b7c7f);
+    background: #e6f4f4;
+    border: 4px solid #ffffff;
+    box-shadow: 0 10px 24px rgb(11 124 127 / 14%);
     border-radius: 50%;
 }
 
@@ -67,24 +76,30 @@
 
 .doctor-detail-name {
     margin: 0 0 10px;
-    font-size: clamp(22px, 3.5vw, 28px);
-    line-height: 1.3;
+    color: var(--text, #0f2b33);
+    font-size: clamp(23px, 3.5vw, 30px);
+    font-weight: 800;
+    line-height: 1.25;
 }
 
 .doctor-detail-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 16px;
+    gap: 8px 16px;
     margin-bottom: 18px;
-    color: #435b56;
+    color: var(--text-body, #334e57);
 }
 
 .doctor-detail-badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #087f83;
+    padding: 4px 12px;
+    color: var(--primary-dark, #075d61);
+    background: var(--primary-light, #e6f4f4);
+    border-radius: 999px;
+    font-size: 13px;
     font-weight: 700;
 }
 
@@ -93,21 +108,23 @@
     grid-template-columns: auto 1fr;
     gap: 10px 20px;
     margin: 0;
+    font-size: 14px;
 }
 
 .doctor-detail-rows dt {
-    color: #617576;
+    color: var(--muted, #5c747c);
 }
 
 .doctor-detail-rows dd {
     margin: 0;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .doctor-detail-text {
     margin: 0;
-    color: #435b56;
-    line-height: 1.7;
+    color: var(--text-body, #334e57);
+    font-size: 14.5px;
+    line-height: 1.75;
     white-space: pre-line;
 }
 
@@ -122,14 +139,15 @@
 
 .doctor-detail-day {
     flex: 0 0 auto;
-    min-width: 132px;
-    padding: 10px 14px;
-    color: #183b3c;
+    min-width: 136px;
+    padding: 11px 14px;
+    color: var(--text, #0f2b33);
     text-align: center;
-    background: #fff;
-    border: 1px solid #cfe0dc;
-    border-radius: 10px;
+    background: var(--surface-soft, #f8fbfc);
+    border: 1px solid var(--border-strong, #c2d6da);
+    border-radius: 12px;
     cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .doctor-detail-day strong {
@@ -138,64 +156,71 @@
 }
 
 .doctor-detail-day span {
-    color: #067647;
-    font-size: 13px;
+    color: #0b7c7f;
+    font-size: 12.5px;
+    font-weight: 600;
 }
 
 .doctor-detail-day-empty span {
-    color: #7a8e8a;
+    color: #8699a0;
 }
 
 .doctor-detail-day-active {
-    background: #eff8f6;
-    border-color: #087f83;
-    box-shadow: inset 0 -3px 0 #087f83;
+    background: var(--primary-light, #e6f4f4);
+    border-color: var(--primary, #0b7c7f);
+    box-shadow: inset 0 -3px 0 var(--primary, #0b7c7f);
 }
 
 .doctor-detail-group h3 {
     margin: 0 0 10px;
-    color: #435b56;
-    font-size: 15px;
+    color: var(--text-body, #334e57);
+    font-size: 14.5px;
+    font-weight: 700;
 }
 
 .doctor-detail-slots {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
     gap: 10px;
     margin-bottom: 20px;
 }
 
 .doctor-detail-slot {
-    padding: 10px 8px;
-    color: #183b3c;
+    padding: 11px 10px;
+    color: var(--text, #0f2b33);
+    font-size: 13.5px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     background: #fff;
-    border: 1px solid #cfe0dc;
-    border-radius: 8px;
+    border: 1px solid var(--border-strong, #c2d6da);
+    border-radius: 10px;
     cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .doctor-detail-slot:hover {
-    border-color: #087f83;
+    border-color: var(--primary, #0b7c7f);
+    background: #f3fafb;
 }
 
 .doctor-detail-slot-selected {
     color: #fff;
-    background: #087f83;
-    border-color: #087f83;
+    background: var(--primary, #0b7c7f);
+    border-color: var(--primary, #0b7c7f);
+    box-shadow: 0 4px 12px rgb(11 124 127 / 22%);
 }
 
 .doctor-detail-day:focus-visible,
 .doctor-detail-slot:focus-visible,
 .doctor-detail-cta:focus-visible {
-    outline: 2px solid #087f83;
+    outline: 2px solid var(--primary, #0b7c7f);
     outline-offset: 2px;
 }
 
 .doctor-detail-empty {
     margin: 0 0 20px;
     padding: 20px 0;
-    color: #617576;
+    color: var(--muted, #5c747c);
     text-align: center;
 }
 
@@ -206,12 +231,12 @@
     justify-content: space-between;
     gap: 16px;
     padding-top: 18px;
-    border-top: 1px solid #edf2f1;
+    border-top: 1px solid var(--border, #dce8ea);
 }
 
 .doctor-detail-note {
     margin: 0;
-    color: #617576;
+    color: var(--muted, #5c747c);
     font-size: 13px;
 }
 
@@ -222,14 +247,19 @@
     min-height: 48px;
     padding: 0 32px;
     color: #fff;
+    font-size: 14px;
     font-weight: 700;
+    letter-spacing: 0.02em;
     text-decoration: none;
-    background: #087f83;
-    border-radius: 10px;
+    background: linear-gradient(135deg, #109497, #0b7c7f);
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgb(11 124 127 / 22%);
+    transition: background 0.2s ease, transform 0.2s ease;
 }
 
 .doctor-detail-cta:hover {
-    background: #066a6e;
+    background: var(--primary-dark, #075d61);
+    transform: translateY(-1px);
 }
 
 @media (max-width: 640px) {

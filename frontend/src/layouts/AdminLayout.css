@@ -1,8 +1,8 @@
 .admin-layout {
     display: flex;
     min-height: 100vh;
-    color: #183b3c;
-    background: #f5f9f9;
+    color: #0f2b33;
+    background: #f4f9fa;
 }
 
 /* ---------- Sidebar ---------- */
@@ -19,7 +19,7 @@
     padding: 22px 16px;
     box-sizing: border-box;
     background: #fff;
-    border-right: 1px solid #e1ebeb;
+    border-right: 1px solid #dce8ea;
     overflow-y: auto;
 }
 
@@ -28,7 +28,7 @@
     align-items: center;
     gap: 11px;
     padding: 0 6px;
-    color: #173e39;
+    color: #0f2b33;
     text-decoration: none;
 }
 
@@ -39,8 +39,9 @@
     height: 44px;
     flex-shrink: 0;
     color: #fff;
-    background: #087f83;
-    border-radius: 10px;
+    background: linear-gradient(145deg, #109497, #0b7c7f);
+    border-radius: 12px;
+    box-shadow: 0 5px 14px rgb(11 124 127 / 20%);
 }
 
 .admin-brand-text {

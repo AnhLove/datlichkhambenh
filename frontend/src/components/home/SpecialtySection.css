@@ -1,102 +1,191 @@
-.section-kicker {
-    display: inline-block;
-    color: var(--primary, #087f70);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-}
+/* =========================================
+   SPECIALTY SECTION
+   Professional Healthcare Design
+========================================= */
 
 .specialty-section {
-    padding: 64px 0;
-    background: var(--section-background, #f7fafb);
+    padding: 76px 0 84px;
+    background: var(--section-background, #f4f9fa);
+    border-top: 1px solid var(--border, #dce8ea);
+    border-bottom: 1px solid var(--border, #dce8ea);
 }
 
-.specialty-heading {
+/* ---------- SECTION HEADING ---------- */
+
+.specialty-section .specialty-heading {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 20px;
-    margin-bottom: 32px;
+    gap: 28px;
+    margin-bottom: 36px;
 }
 
-.specialty-heading h2 {
-    margin: 6px 0 8px;
-    color: var(--text, #183b38);
-    font-size: clamp(26px, 3.4vw, 34px);
-    line-height: 1.2;
+.specialty-section .section-kicker {
+    margin-bottom: 10px;
 }
 
-.specialty-heading p {
+.specialty-section .specialty-heading h2 {
+    margin: 0 0 10px;
+    color: var(--text, #0f2b33);
+    font-size: clamp(27px, 3vw, 35px);
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+}
+
+.specialty-section .specialty-heading p {
+    max-width: 580px;
     margin: 0;
-    color: var(--muted, #687e7a);
+    color: var(--muted, #5c747c);
+    font-size: 14.5px;
+    line-height: 1.75;
 }
 
-.specialty-view-all {
+/* ---------- VIEW ALL LINK ---------- */
+
+.specialty-section .specialty-view-all {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    min-height: 44px;
-    padding: 0 20px;
-    color: var(--primary, #087f70);
+    min-height: 42px;
+    padding: 0 18px;
+    border: 1px solid var(--border-strong, #c2d6da);
+    border-radius: 999px;
+    background: var(--white, #ffffff);
+    color: var(--primary-dark, #075d61);
+    font-size: 13.5px;
     font-weight: 700;
     text-decoration: none;
-    background: var(--white, #fff);
-    border: 1px solid var(--border, #e2ece9);
-    border-radius: 999px;
     transition:
-        background 0.2s ease,
-        border-color 0.2s ease;
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
 }
 
-.specialty-view-all:hover {
-    background: var(--primary-light, #e8f6f2);
-    border-color: var(--primary, #087f70);
+.specialty-section .specialty-view-all svg {
+    transition: transform 0.2s ease;
 }
 
-.specialty-grid {
+.specialty-section .specialty-view-all:hover {
+    color: var(--white, #ffffff);
+    background: var(--primary, #0b7c7f);
+    border-color: var(--primary, #0b7c7f);
+}
+
+.specialty-section .specialty-view-all:hover svg {
+    transform: translateX(3px);
+}
+
+.specialty-section .specialty-view-all:focus-visible {
+    outline: 2px solid var(--primary, #0b7c7f);
+    outline-offset: 3px;
+}
+
+/* ---------- SPECIALTY GRID ---------- */
+
+.specialty-section .specialty-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 22px;
+    align-items: stretch;
 }
 
-.specialty-skeleton {
-    min-height: 300px;
-    background: linear-gradient(90deg, #eef4f3 25%, #f7fbfa 50%, #eef4f3 75%);
+/* ---------- LOADING SKELETON ---------- */
+
+.specialty-section .specialty-skeleton {
+    min-width: 0;
+    min-height: 170px;
+    overflow: hidden;
+    border: 1px solid var(--border, #dce8ea);
+    border-radius: var(--radius-lg, 16px);
+    background: linear-gradient(90deg, #e9f2f3 0%, #f6fafb 45%, #e9f2f3 100%);
     background-size: 200% 100%;
-    border-radius: var(--radius-lg, 14px);
-    animation: specialty-shimmer 1.4s infinite linear;
+    animation: specialty-loading 1.7s ease-in-out infinite;
 }
 
-@keyframes specialty-shimmer {
+@keyframes specialty-loading {
+    from {
+        background-position: 100% 0;
+    }
+
     to {
-        background-position: -200% 0;
+        background-position: -100% 0;
     }
 }
 
-@media (max-width: 1024px) {
-    .specialty-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+/* ---------- ERROR ---------- */
+
+.specialty-section [role='alert'] {
+    margin: 20px 0;
+    padding: 14px 16px;
+    border: 1px solid #f0d8d8;
+    border-radius: 10px;
+    background: #fff8f8;
+    color: #a33e3e;
+    font-size: 13px;
+    line-height: 1.6;
 }
 
-@media (max-width: 640px) {
-    .specialty-section {
-        padding: 44px 0;
-    }
+/* =========================================
+   RESPONSIVE
+========================================= */
 
-    .specialty-heading {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .specialty-grid {
+@media (max-width: 900px) {
+    .specialty-section .specialty-grid {
         grid-template-columns: 1fr;
+        gap: 16px;
+    }
+}
+
+@media (max-width: 768px) {
+    .specialty-section {
+        padding: 58px 0 64px;
+    }
+
+    .specialty-section .specialty-heading {
+        align-items: flex-start;
+        margin-bottom: 26px;
+    }
+
+    .specialty-section .specialty-heading h2 {
+        font-size: 29px;
+    }
+}
+
+@media (max-width: 560px) {
+    .specialty-section {
+        padding: 46px 0 52px;
+    }
+
+    .specialty-section .specialty-heading {
+        flex-direction: column;
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+
+    .specialty-section .specialty-heading h2 {
+        font-size: 26px;
+    }
+
+    .specialty-section .specialty-heading p {
+        font-size: 13.5px;
+    }
+
+    .specialty-section .specialty-view-all {
+        min-height: 38px;
+        font-size: 12.5px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .specialty-skeleton {
+    .specialty-section .specialty-skeleton {
         animation: none;
+    }
+
+    .specialty-section .specialty-view-all,
+    .specialty-section .specialty-view-all svg {
+        transition: none;
     }
 }
