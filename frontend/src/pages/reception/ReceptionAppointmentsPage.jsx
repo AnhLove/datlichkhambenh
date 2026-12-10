@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
     CalendarDays,
+    ChevronLeft,
+    ChevronRight,
     Clock3,
-    UserRound,
     Stethoscope,
-    ClipboardList,
-    FileText,
-    CheckCircle2,
     RefreshCw,
     AlertCircle,
+    CheckCircle2,
     Search,
     X,
 } from 'lucide-react';
@@ -89,6 +88,15 @@ function getDoctorList(response) {
     if (Array.isArray(response?.data?.data)) return response.data.data;
 
     return [];
+}
+
+function shiftDateString(dateString, offsetDays) {
+    const base = /^\d{4}-\d{2}-\d{2}$/.test(dateString) ? new Date(`${dateString}T00:00:00`) : new Date();
+    base.setDate(base.getDate() + offsetDays);
+    const y = base.getFullYear();
+    const m = String(base.getMonth() + 1).padStart(2, '0');
+    const d = String(base.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
 }
 
 function ReceptionAppointmentsPage() {
@@ -502,23 +510,73 @@ function ReceptionAppointmentsPage() {
                     </button>
                 </div>
 
-                <div className="reception-toolbar">
+                <div className="reception-toolbar reception-date-bar">
                     <label className="doctor-filter-field">
                         <span>Ngày khám</span>
-                        <input type="date" value={date} onChange={handleDateChange} />
+                        <div className="reception-date-stepper">
+                            <button
+                                type="button"
+                                className="reception-step-btn"
+                                aria-label="Ngày trước"
+                                onClick={() =>
+                                    handleDateChange({
+                                        target: { value: shiftDateString(date, -1) },
+                                    })
+                                }
+                            >
+                                <ChevronLeft size={16} />
+                            </button>
+                            <input type="date" value={date} onChange={handleDateChange} />
+                            <button
+                                type="button"
+                                className="reception-step-btn"
+                                aria-label="Ngày sau"
+                                onClick={() =>
+                                    handleDateChange({
+                                        target: { value: shiftDateString(date, 1) },
+                                    })
+                                }
+                            >
+                                <ChevronRight size={16} />
+                            </button>
+                        </div>
                     </label>
 
-                    <button
-                        type="button"
-                        className="doctor-secondary-button"
-                        onClick={() =>
-                            handleDateChange({
-                                target: { value: getTodayString() },
-                            })
-                        }
-                    >
-                        Hôm nay
-                    </button>
+                    <div className="reception-date-quick">
+                        <button
+                            type="button"
+                            className={`reception-quick-btn ${date === shiftDateString(getTodayString(), -1) ? 'active' : ''}`}
+                            onClick={() =>
+                                handleDateChange({
+                                    target: { value: shiftDateString(getTodayString(), -1) },
+                                })
+                            }
+                        >
+                            Hôm qua
+                        </button>
+                        <button
+                            type="button"
+                            className={`reception-quick-btn ${date === getTodayString() ? 'active' : ''}`}
+                            onClick={() =>
+                                handleDateChange({
+                                    target: { value: getTodayString() },
+                                })
+                            }
+                        >
+                            Hôm nay
+                        </button>
+                        <button
+                            type="button"
+                            className={`reception-quick-btn ${date === shiftDateString(getTodayString(), 1) ? 'active' : ''}`}
+                            onClick={() =>
+                                handleDateChange({
+                                    target: { value: shiftDateString(getTodayString(), 1) },
+                                })
+                            }
+                        >
+                            Ngày mai
+                        </button>
+                    </div>
                 </div>
 
                 <div className="doctor-filters reception-filters">
@@ -599,7 +657,7 @@ function ReceptionAppointmentsPage() {
                         <p>Ngày này chưa có lịch nào, hoặc không có lịch khớp điều kiện lọc.</p>
                     </div>
                 ) : (
-                    <div className="doctor-appointment-list">
+                    <div className="reception-queue-list">
                         {filteredAppointments.map((appointment, index) => {
                             const status = getStatus(appointment.status);
                             const statusCode = Number(appointment.status);
@@ -608,151 +666,112 @@ function ReceptionAppointmentsPage() {
                             const isThisBusy = busyId === appointment.uuid;
 
                             return (
-                                <article className="doctor-appointment-card" key={appointment.uuid ?? index}>
-                                    <div className="doctor-appointment-top">
-                                        <div>
-                                            <span className="doctor-field-label">Mã lịch khám</span>
-
-                                            <h3>#{shortCode(appointment.uuid)}</h3>
-                                        </div>
-
-                                        <span className={`doctor-status doctor-status-${status.className}`}>
-                                            {status.label}
-                                        </span>
+                                <article className="reception-queue-row" key={appointment.uuid ?? index}>
+                                    <div className="reception-queue-time">
+                                        <strong>{appointment.timeSlot || '—'}</strong>
+                                        <span className="reception-queue-code">#{shortCode(appointment.uuid)}</span>
                                     </div>
 
-                                    <div className="doctor-appointment-details">
-                                        <div>
-                                            <Clock3 size={18} />
-
-                                            <span>
-                                                <small>Khung giờ</small>
-                                                <strong>{appointment.timeSlot || 'Chưa có thông tin'}</strong>
+                                    <div className="reception-queue-info">
+                                        <div className="reception-queue-title">
+                                            <strong>{appointment.patientName || 'Chưa có thông tin'}</strong>
+                                            {appointment.patientPhone && (
+                                                <span className="reception-queue-phone">{appointment.patientPhone}</span>
+                                            )}
+                                            <span className={`doctor-status doctor-status-${status.className}`}>
+                                                {status.label}
                                             </span>
                                         </div>
 
-                                        <div>
-                                            <UserRound size={18} />
-
-                                            <span>
-                                                <small>Bệnh nhân</small>
-                                                <strong>
-                                                    {appointment.patientName || 'Chưa có thông tin'}
-
-                                                    {appointment.patientPhone && (
-                                                        <span className="reception-patient-phone">
-                                                            {appointment.patientPhone}
-                                                        </span>
-                                                    )}
-                                                </strong>
+                                        <div className="reception-queue-meta">
+                                            <span>{appointment.departmentName || 'Chưa phân khoa'}</span>
+                                            <span className="reception-dot" aria-hidden="true">
+                                                ·
                                             </span>
+                                            <span>BS: {appointment.doctorName || 'Chưa phân công'}</span>
+                                            {appointment.checkedInAt && (
+                                                <>
+                                                    <span className="reception-dot" aria-hidden="true">
+                                                        ·
+                                                    </span>
+                                                    <span className="reception-checkin-tag">
+                                                        Check-in {formatCheckIn(appointment.checkedInAt)}
+                                                    </span>
+                                                </>
+                                            )}
                                         </div>
 
-                                        <div>
-                                            <Stethoscope size={18} />
-
-                                            <span>
-                                                <small>Bác sĩ</small>
-                                                <strong>{appointment.doctorName || 'Chưa có thông tin'}</strong>
-                                            </span>
-                                        </div>
-
-                                        <div>
-                                            <ClipboardList size={18} />
-
-                                            <span>
-                                                <small>Chuyên khoa</small>
-                                                <strong>{appointment.departmentName || 'Chưa có thông tin'}</strong>
-                                            </span>
-                                        </div>
-
-                                        <div>
-                                            <FileText size={18} />
-
-                                            <span>
-                                                <small>Lý do khám</small>
-                                                <strong>{appointment.reason || 'Không có thông tin'}</strong>
-                                            </span>
-                                        </div>
-
-                                        <div>
-                                            <CheckCircle2 size={18} />
-
-                                            <span>
-                                                <small>Check-in lúc</small>
-                                                <strong>{formatCheckIn(appointment.checkedInAt)}</strong>
-                                            </span>
-                                        </div>
+                                        {appointment.reason && (
+                                            <p className="reception-queue-reason">Lý do: {appointment.reason}</p>
+                                        )}
                                     </div>
 
-                                    {statusCode === 1 && (
-                                        <div className="doctor-appointment-actions reception-actions">
-                                            <button
-                                                type="button"
-                                                className="doctor-secondary-button"
-                                                onClick={() => openReject(appointment)}
-                                                disabled={isBusy}
-                                            >
-                                                Từ chối
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className="doctor-primary-button"
-                                                onClick={() => handleConfirm(appointment)}
-                                                disabled={isBusy}
-                                            >
-                                                {isThisBusy ? 'Đang xử lý...' : 'Xác nhận'}
-                                            </button>
-                                        </div>
-                                    )}
-
-                                    {statusCode === 2 && (
-                                        <div className="doctor-appointment-actions reception-actions">
-                                            {hasSlotStarted(appointment) && (
+                                    <div className="reception-queue-actions">
+                                        {statusCode === 1 && (
+                                            <>
                                                 <button
                                                     type="button"
                                                     className="doctor-secondary-button"
-                                                    onClick={() => handleNoShow(appointment)}
+                                                    onClick={() => openReject(appointment)}
                                                     disabled={isBusy}
                                                 >
-                                                    Không đến
+                                                    Từ chối
                                                 </button>
-                                            )}
 
-                                            <button
-                                                type="button"
-                                                className="doctor-secondary-button"
-                                                onClick={() => openReject(appointment)}
-                                                disabled={isBusy}
-                                            >
-                                                Hủy lịch
-                                            </button>
+                                                <button
+                                                    type="button"
+                                                    className="doctor-primary-button"
+                                                    onClick={() => handleConfirm(appointment)}
+                                                    disabled={isBusy}
+                                                >
+                                                    {isThisBusy ? 'Đang xử lý...' : 'Xác nhận'}
+                                                </button>
+                                            </>
+                                        )}
 
-                                            <button
-                                                type="button"
-                                                className="doctor-primary-button"
-                                                onClick={() => handleCheckIn(appointment)}
-                                                disabled={isBusy}
-                                            >
-                                                {isThisBusy ? 'Đang xử lý...' : 'Check-in'}
-                                            </button>
-                                        </div>
-                                    )}
+                                        {statusCode === 2 && (
+                                            <>
+                                                {hasSlotStarted(appointment) && (
+                                                    <button
+                                                        type="button"
+                                                        className="doctor-secondary-button"
+                                                        onClick={() => handleNoShow(appointment)}
+                                                        disabled={isBusy}
+                                                    >
+                                                        Không đến
+                                                    </button>
+                                                )}
 
-                                    {(statusCode === 3 || statusCode === 4) && (
-                                        <div className="doctor-appointment-actions reception-actions">
+                                                <button
+                                                    type="button"
+                                                    className="doctor-secondary-button"
+                                                    onClick={() => openReject(appointment)}
+                                                    disabled={isBusy}
+                                                >
+                                                    Hủy lịch
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    className="doctor-primary-button"
+                                                    onClick={() => handleCheckIn(appointment)}
+                                                    disabled={isBusy}
+                                                >
+                                                    {isThisBusy ? 'Đang xử lý...' : 'Check-in'}
+                                                </button>
+                                            </>
+                                        )}
+
+                                        {(statusCode === 3 || statusCode === 4) && (
                                             <Link
                                                 to={`/reception/billing/${appointment.uuid}?date=${appointment.appointmentDate ?? date}`}
                                                 className="doctor-secondary-button"
-                                                style={{
-                                                    textDecoration: 'none',
-                                                }}
+                                                style={{ textDecoration: 'none' }}
                                             >
                                                 Thu ngân
                                             </Link>
-                                        </div>
-                                    )}
+                                        )}
+                                    </div>
                                 </article>
                             );
                         })}

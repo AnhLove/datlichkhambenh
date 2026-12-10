@@ -30,15 +30,15 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 50px;
-    height: 50px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background: #e6f4f4;
-    border: 1px solid #c3e2e3;
-    color: #075d61;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
     font-family: 'Manrope', sans-serif;
-    font-size: 19px;
-    font-weight: 800;
+    font-size: 16px;
+    font-weight: 700;
 }
 
 .account-hero-info {

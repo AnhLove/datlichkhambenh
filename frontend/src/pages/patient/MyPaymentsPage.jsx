@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     CreditCard,
-    CalendarDays,
-    Stethoscope,
-    Clock3,
     ReceiptText,
     RefreshCw,
+    Search,
+    X,
     AlertCircle,
-    CircleDollarSign,
 } from 'lucide-react';
 
 import { getMyPayments } from '../../services/paymentService';
@@ -82,11 +80,37 @@ function getPaymentStatus(status) {
     );
 }
 
+function normalizeSearchText(value) {
+    return String(value ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+function getTransactionCode(payment) {
+    return (
+        payment.transactionCode ||
+        payment.transactionId ||
+        payment.transaction_code ||
+        payment.uuid ||
+        ''
+    );
+}
+
+function formatCompactCode(code) {
+    if (!code) return '';
+    if (code.length <= 18) return code;
+    return `${code.slice(0, 10)}…${code.slice(-6)}`;
+}
+
 function MyPaymentsPage() {
     const [payments, setPayments] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
 
     useEffect(() => {
         let cancelled = false;
@@ -126,6 +150,36 @@ function MyPaymentsPage() {
         return total + (Number(payment.status) === 2 ? Number(payment.amount) || 0 : 0);
     }, 0);
 
+    const filteredPayments = useMemo(() => {
+        const keyword = normalizeSearchText(searchQuery);
+
+        return payments.filter((payment) => {
+            if (statusFilter !== 'all' && String(payment.status) !== statusFilter) {
+                return false;
+            }
+
+            if (!keyword) return true;
+
+            const searchable = normalizeSearchText(
+                [
+                    getTransactionCode(payment),
+                    payment.doctorName,
+                    getMethodLabel(payment.method),
+                    formatDate(payment.appointmentDate),
+                    formatDateTime(payment.paidAt),
+                    formatAmount(payment.amount),
+                    getPaymentStatus(payment.status).label,
+                ]
+                    .filter(Boolean)
+                    .join(' ')
+            );
+
+            return searchable.includes(keyword);
+        });
+    }, [payments, searchQuery, statusFilter]);
+
+    const hasActiveFilter = Boolean(searchQuery.trim()) || statusFilter !== 'all';
+
     return (
         <div className="my-payments-page">
             <section className="my-payments-hero">
@@ -147,23 +201,13 @@ function MyPaymentsPage() {
 
             <section className="payment-summary" aria-label="Tổng quan thanh toán">
                 <article className="payment-summary-card">
-                    <span className="payment-summary-icon payment-total-icon">
-                        <ReceiptText size={22} />
-                    </span>
-                    <div>
-                        <p>Tổng khoản thanh toán</p>
-                        <strong>{totalPayments}</strong>
-                    </div>
+                    <p>Tổng khoản thanh toán</p>
+                    <strong>{totalPayments}</strong>
                 </article>
 
                 <article className="payment-summary-card">
-                    <span className="payment-summary-icon payment-amount-icon">
-                        <CircleDollarSign size={22} />
-                    </span>
-                    <div>
-                        <p>Tổng tiền đã thanh toán</p>
-                        <strong>{formatAmount(totalPaid)}</strong>
-                    </div>
+                    <p>Tổng tiền đã thanh toán</p>
+                    <strong className="payment-summary-amount">{formatAmount(totalPaid)}</strong>
                 </article>
             </section>
 
@@ -171,14 +215,55 @@ function MyPaymentsPage() {
                 <div className="payment-list-heading">
                     <div>
                         <h2>Các khoản thanh toán</h2>
-                        <p>Thông tin thanh toán của tài khoản đang đăng nhập</p>
+                        <p>
+                            {hasActiveFilter
+                                ? `Hiển thị ${filteredPayments.length} / ${payments.length} giao dịch`
+                                : `${payments.length} giao dịch được ghi nhận`}
+                        </p>
                     </div>
 
                     <button type="button" className="payment-refresh-button" onClick={handleRetry} disabled={isLoading}>
-                        <RefreshCw size={16} className={isLoading ? 'payment-refresh-spinning' : ''} />
+                        <RefreshCw size={15} className={isLoading ? 'payment-refresh-spinning' : ''} />
                         Làm mới
                     </button>
                 </div>
+
+                {!isLoading && !error && payments.length > 0 && (
+                    <div className="payment-toolbar">
+                        <div className="payment-search-box">
+                            <Search size={16} aria-hidden="true" />
+                            <input
+                                type="search"
+                                value={searchQuery}
+                                onChange={(event) => setSearchQuery(event.target.value)}
+                                placeholder="Tìm theo mã giao dịch, bác sĩ, phương thức, ngày..."
+                                aria-label="Tìm kiếm giao dịch thanh toán"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    className="payment-search-clear"
+                                    aria-label="Xóa từ khóa tìm kiếm"
+                                    onClick={() => setSearchQuery('')}
+                                >
+                                    <X size={14} />
+                                </button>
+                            )}
+                        </div>
+
+                        <select
+                            className="payment-filter-select"
+                            value={statusFilter}
+                            onChange={(event) => setStatusFilter(event.target.value)}
+                            aria-label="Lọc theo trạng thái thanh toán"
+                        >
+                            <option value="all">Tất cả trạng thái</option>
+                            <option value="2">Đã thanh toán</option>
+                            <option value="1">Chờ thanh toán</option>
+                            <option value="3">Thanh toán thất bại</option>
+                        </select>
+                    </div>
+                )}
 
                 {isLoading ? (
                     <div className="payment-state" role="status" aria-live="polite">
@@ -206,84 +291,83 @@ function MyPaymentsPage() {
                         <h3>Chưa có khoản thanh toán nào</h3>
                         <p>Các khoản thanh toán liên quan đến lịch khám của bạn sẽ hiển thị tại đây khi có dữ liệu.</p>
                     </div>
+                ) : filteredPayments.length === 0 ? (
+                    <div className="payment-state payment-empty-filter">
+                        <span className="payment-state-icon">
+                            <Search size={26} />
+                        </span>
+                        <h3>Không tìm thấy giao dịch phù hợp</h3>
+                        <p>Thử thay đổi từ khóa tìm kiếm hoặc chọn trạng thái khác.</p>
+                        <button
+                            type="button"
+                            className="payment-refresh-button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setStatusFilter('all');
+                            }}
+                        >
+                            Xóa bộ lọc
+                        </button>
+                    </div>
                 ) : (
-                    <div className="payment-list">
-                        {payments.map((payment, index) => {
-                            const status = getPaymentStatus(payment.status);
+                    <div className="payment-table-wrap">
+                        <table className="payment-table">
+                            <thead>
+                                <tr>
+                                    <th>Giao dịch</th>
+                                    <th>Bác sĩ & Ngày khám</th>
+                                    <th>Trạng thái</th>
+                                    <th className="payment-th-right">Số tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filteredPayments.map((payment, index) => {
+                                    const status = getPaymentStatus(payment.status);
+                                    const rawCode = getTransactionCode(payment);
 
-                            return (
-                                <article
-                                    className="payment-card"
-                                    key={
-                                        payment.transactionCode ||
-                                        payment.appointmentUuid ||
-                                        `${payment.appointmentDate}-${payment.amount}-${index}`
-                                    }
-                                >
-                                    <div className="payment-card-top">
-                                        <div className="payment-card-title">
-                                            <span className="payment-card-icon">
-                                                <CreditCard size={21} />
-                                            </span>
-
-                                            <div>
-                                                <span className="payment-field-label">Mã giao dịch</span>
-                                                <strong>
-                                                    {payment.transactionCode ||
-                                                        payment.transactionId ||
-                                                        payment.transaction_code ||
-                                                        payment.uuid ||
-                                                        'Chưa có mã giao dịch'}
-                                                </strong>
-                                            </div>
-                                        </div>
-
-                                        <span className={`payment-status payment-status-${status.className}`}>
-                                            {status.label}
-                                        </span>
-                                    </div>
-
-                                    <div className="payment-amount">
-                                        <span>Số tiền</span>
-                                        <strong>{formatAmount(payment.amount)}</strong>
-                                    </div>
-
-                                    <div className="payment-card-details">
-                                        <div className="payment-detail">
-                                            <Stethoscope size={18} />
-                                            <div>
-                                                <span className="payment-field-label">Bác sĩ</span>
-                                                <strong>{payment.doctorName || 'Chưa có thông tin'}</strong>
-                                            </div>
-                                        </div>
-
-                                        <div className="payment-detail">
-                                            <CalendarDays size={18} />
-                                            <div>
-                                                <span className="payment-field-label">Ngày khám</span>
-                                                <strong>{formatDate(payment.appointmentDate)}</strong>
-                                            </div>
-                                        </div>
-
-                                        <div className="payment-detail">
-                                            <CreditCard size={18} />
-                                            <div>
-                                                <span className="payment-field-label">Phương thức</span>
-                                                <strong>{getMethodLabel(payment.method)}</strong>
-                                            </div>
-                                        </div>
-
-                                        <div className="payment-detail">
-                                            <Clock3 size={18} />
-                                            <div>
-                                                <span className="payment-field-label">Thời gian thanh toán</span>
-                                                <strong>{formatDateTime(payment.paidAt)}</strong>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </article>
-                            );
-                        })}
+                                    return (
+                                        <tr
+                                            key={
+                                                rawCode ||
+                                                payment.appointmentUuid ||
+                                                `${payment.appointmentDate}-${payment.amount}-${index}`
+                                            }
+                                        >
+                                            <td data-label="Giao dịch">
+                                                <div className="payment-cell-primary">
+                                                    {rawCode ? (
+                                                        <span className="payment-tx-code" title={rawCode}>
+                                                            {formatCompactCode(rawCode)}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="payment-tx-direct">Thanh toán trực tiếp</span>
+                                                    )}
+                                                    <span className="payment-tx-method">
+                                                        {getMethodLabel(payment.method)} · {formatDateTime(payment.paidAt)}
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td data-label="Bác sĩ & Ngày khám">
+                                                <div className="payment-cell-primary">
+                                                    <strong>{payment.doctorName || 'Chưa có thông tin'}</strong>
+                                                    <span className="payment-tx-sub">
+                                                        Khám ngày {formatDate(payment.appointmentDate)}
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td data-label="Trạng thái">
+                                                <span className={`payment-status payment-status-${status.className}`}>
+                                                    {status.label}
+                                                </span>
+                                            </td>
+                                            <td data-label="Số tiền" className="payment-cell-amount">
+                                                {formatAmount(payment.amount)}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
                     </div>
                 )}
             </section>

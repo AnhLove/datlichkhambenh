@@ -897,3 +897,334 @@
         transform: translateY(0) scale(1);
     }
 }
+
+/* =====================================================
+   RECEPTION DATE STEPPER, QUEUE LIST & DATA TABLE
+===================================================== */
+
+.reception-date-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 18px 0 14px;
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.reception-date-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.reception-date-stepper input[type='date'] {
+    min-height: 38px;
+    width: auto;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.reception-step-btn {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.reception-step-btn:hover {
+    background: #f0f9f9;
+    border-color: #0b7c7f;
+    color: #075d61;
+}
+
+.reception-date-quick {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.reception-quick-btn {
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.reception-quick-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.reception-quick-btn.active {
+    background: #0b7c7f;
+    color: #ffffff;
+}
+
+.reception-queue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.reception-queue-row {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #ffffff;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.reception-queue-row:hover {
+    border-color: #cbd5e1;
+    background: #fcfdfe;
+}
+
+.reception-queue-time {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-right: 14px;
+    border-right: 1px solid #f1f5f9;
+}
+
+.reception-queue-time strong {
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.reception-queue-code {
+    color: #64748b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+}
+
+.reception-queue-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.reception-queue-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+
+.reception-queue-title strong {
+    color: #0f172a;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.reception-queue-phone {
+    color: #475569;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.reception-queue-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    color: #475569;
+    font-size: 13px;
+}
+
+.reception-dot {
+    color: #cbd5e1;
+}
+
+.reception-checkin-tag {
+    color: #047857;
+    font-weight: 600;
+}
+
+.reception-queue-reason {
+    margin: 2px 0 0;
+    color: #64748b;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.reception-queue-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Compact clinical tables for Patients & Billing */
+.reception-data-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.reception-data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.reception-data-table th,
+.reception-data-table td {
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+    color: #0f172a;
+}
+
+.reception-data-table thead th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.reception-data-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.reception-data-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.reception-th-right,
+.reception-td-right {
+    text-align: right !important;
+    white-space: nowrap;
+}
+
+.reception-td-mono {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.reception-cell-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.reception-table-btn {
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+}
+
+@media (max-width: 860px) {
+    .reception-queue-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .reception-queue-time {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding-right: 0;
+        padding-bottom: 8px;
+        border-right: 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .reception-queue-actions {
+        justify-content: flex-start;
+        padding-top: 8px;
+        border-top: 1px solid #f1f5f9;
+    }
+}
+
+@media (max-width: 720px) {
+    .reception-data-table-wrap {
+        border: 0;
+    }
+
+    .reception-data-table thead {
+        display: none;
+    }
+
+    .reception-data-table,
+    .reception-data-table tbody,
+    .reception-data-table tr,
+    .reception-data-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .reception-data-table tr {
+        margin-bottom: 10px;
+        padding: 12px 14px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        background: #ffffff;
+    }
+
+    .reception-data-table td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 0;
+        border-bottom: 1px solid #f1f5f9;
+        text-align: right;
+    }
+
+    .reception-data-table td:last-child {
+        border-bottom: 0;
+    }
+
+    .reception-data-table td::before {
+        content: attr(data-label);
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .reception-cell-stack {
+        align-items: flex-end;
+    }
+}

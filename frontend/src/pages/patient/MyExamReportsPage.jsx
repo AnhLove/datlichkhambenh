@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     ClipboardList,
-    CalendarDays,
-    Stethoscope,
-    UserRound,
     RefreshCw,
+    Search,
+    X,
     AlertCircle,
     FileText,
     CheckCircle2,
@@ -31,11 +30,20 @@ function formatDateTime(value) {
     }).format(date);
 }
 
+function normalizeSearchText(value) {
+    return String(value ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
 function MyExamReportsPage() {
     const [reports, setReports] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
+    const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
         let cancelled = false;
@@ -71,6 +79,31 @@ function MyExamReportsPage() {
         setReloadKey((key) => key + 1);
     };
 
+    const filteredReports = useMemo(() => {
+        const keyword = normalizeSearchText(searchQuery);
+        if (!keyword) return reports;
+
+        return reports.filter((report) => {
+            const searchable = normalizeSearchText(
+                [
+                    shortCode(report.uuid),
+                    shortCode(report.appointmentUuid),
+                    report.doctorName,
+                    report.patientName,
+                    report.diagnosis,
+                    report.notes,
+                    formatDateTime(report.issuedAt),
+                ]
+                    .filter(Boolean)
+                    .join(' ')
+            );
+
+            return searchable.includes(keyword);
+        });
+    }, [reports, searchQuery]);
+
+    const hasSearch = Boolean(searchQuery.trim());
+
     return (
         <div className="exam-reports-page">
             <section className="exam-reports-hero">
@@ -94,14 +127,43 @@ function MyExamReportsPage() {
                 <div className="exam-reports-heading">
                     <div>
                         <h2>Danh sách kết quả khám</h2>
-                        <p>Các phiếu khám đã được bác sĩ phát hành</p>
+                        <p>
+                            {hasSearch
+                                ? `Tìm thấy ${filteredReports.length} / ${reports.length} phiếu khám`
+                                : `${reports.length} phiếu khám đã được bác sĩ phát hành`}
+                        </p>
                     </div>
 
                     <button type="button" className="exam-reports-refresh" onClick={handleRetry} disabled={isLoading}>
-                        <RefreshCw size={16} className={isLoading ? 'exam-reports-spinning' : ''} />
+                        <RefreshCw size={15} className={isLoading ? 'exam-reports-spinning' : ''} />
                         Làm mới
                     </button>
                 </div>
+
+                {!isLoading && !error && reports.length > 0 && (
+                    <div className="exam-reports-toolbar">
+                        <div className="exam-reports-search-box">
+                            <Search size={16} aria-hidden="true" />
+                            <input
+                                type="search"
+                                value={searchQuery}
+                                onChange={(event) => setSearchQuery(event.target.value)}
+                                placeholder="Tìm theo mã phiếu, bác sĩ, chẩn đoán, ghi chú..."
+                                aria-label="Tìm kiếm kết quả khám"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    className="exam-reports-search-clear"
+                                    aria-label="Xóa từ khóa tìm kiếm"
+                                    onClick={() => setSearchQuery('')}
+                                >
+                                    <X size={14} />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                )}
 
                 {isLoading ? (
                     <div className="exam-reports-state" role="status">
@@ -130,52 +192,49 @@ function MyExamReportsPage() {
 
                         <p>Kết quả sẽ xuất hiện tại đây sau khi bác sĩ hoàn tất và phát hành phiếu khám.</p>
                     </div>
+                ) : filteredReports.length === 0 ? (
+                    <div className="exam-reports-state exam-reports-empty-filter">
+                        <span className="exam-reports-empty-icon">
+                            <Search size={26} />
+                        </span>
+                        <h3>Không tìm thấy phiếu khám phù hợp</h3>
+                        <p>Hãy thử tìm với từ khóa khác hoặc xóa bộ lọc hiện tại.</p>
+                        <button
+                            type="button"
+                            className="exam-reports-refresh"
+                            onClick={() => setSearchQuery('')}
+                        >
+                            Xóa tìm kiếm
+                        </button>
+                    </div>
                 ) : (
                     <div className="exam-reports-list">
-                        {reports.map((report) => (
+                        {filteredReports.map((report) => (
                             <article className="exam-report-card" key={report.uuid}>
                                 <div className="exam-report-card-header">
                                     <div className="exam-report-title">
-                                        <span className="exam-report-icon">
-                                            <FileText size={22} />
-                                        </span>
-
-                                        <div>
-                                            <h3>Kết quả khám #{shortCode(report.uuid)}</h3>
-                                            <p>Mã lịch khám: {shortCode(report.appointmentUuid)}</p>
-                                        </div>
+                                        <h3>Phiếu khám #{shortCode(report.uuid)}</h3>
+                                        <span className="exam-report-code">Mã lịch: {shortCode(report.appointmentUuid)}</span>
                                     </div>
 
                                     <span className="exam-report-issued">
-                                        <CheckCircle2 size={15} />
+                                        <CheckCircle2 size={14} />
                                         Đã phát hành
                                     </span>
                                 </div>
 
                                 <div className="exam-report-meta">
-                                    <div>
-                                        <Stethoscope size={17} />
-                                        <span>
-                                            <small>Bác sĩ</small>
-                                            <strong>{report.doctorName || 'Chưa có thông tin'}</strong>
-                                        </span>
-                                    </div>
-
-                                    <div>
-                                        <CalendarDays size={17} />
-                                        <span>
-                                            <small>Ngày phát hành</small>
-                                            <strong>{formatDateTime(report.issuedAt)}</strong>
-                                        </span>
-                                    </div>
-
-                                    <div>
-                                        <UserRound size={17} />
-                                        <span>
-                                            <small>Bệnh nhân</small>
-                                            <strong>{report.patientName || 'Chưa có thông tin'}</strong>
-                                        </span>
-                                    </div>
+                                    <span>
+                                        Bác sĩ: <strong>{report.doctorName || 'Chưa có thông tin'}</strong>
+                                    </span>
+                                    <span className="exam-report-sep" aria-hidden="true">
+                                        ·
+                                    </span>
+                                    <span>Phát hành: {formatDateTime(report.issuedAt)}</span>
+                                    <span className="exam-report-sep" aria-hidden="true">
+                                        ·
+                                    </span>
+                                    <span>Bệnh nhân: {report.patientName || 'Chưa có thông tin'}</span>
                                 </div>
 
                                 <div className="exam-report-content">

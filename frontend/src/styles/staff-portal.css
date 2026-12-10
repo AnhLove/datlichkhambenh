@@ -1,97 +1,98 @@
 .doctor-appointments-page,
 .doctor-reports-page {
-    width: min(1180px, calc(100% - 40px));
-    margin: 32px auto 64px;
-    color: #183333;
+    width: min(1140px, calc(100% - 32px));
+    margin: 24px auto 56px;
+    color: #0f172a;
 }
 
 .doctor-page-hero {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: 24px;
-    padding: 34px 38px;
-    border-radius: 22px;
-    background: linear-gradient(120deg, #e8f7f5, #f5fbfa);
-    border: 1px solid #d6eeeb;
+    gap: 20px;
+    padding: 0 0 18px;
+    border-bottom: 1px solid #e2e8f0;
+    background: transparent;
 }
 
 .doctor-page-eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    color: #087f83;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: .08em;
+    gap: 6px;
+    color: #0b7c7f;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .doctor-page-hero h1 {
-    margin: 12px 0 8px;
-    color: #123b3b;
-    font-size: clamp(28px, 4vw, 38px);
-    line-height: 1.2;
+    margin: 6px 0 4px;
+    color: #0f172a;
+    font-size: clamp(22px, 3vw, 28px);
+    font-weight: 800;
+    line-height: 1.25;
 }
 
 .doctor-page-hero p,
 .doctor-panel-heading p {
     margin: 0;
-    color: #617474;
-    line-height: 1.65;
+    color: #64748b;
+    font-size: 13.5px;
+    line-height: 1.6;
 }
 
 .doctor-page-hero-icon {
-    flex: 0 0 auto;
-    color: #087f83;
-    opacity: .85;
+    display: none;
 }
 
 .doctor-summary-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    margin: 22px 0;
+    margin: 18px 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    overflow: hidden;
 }
 
 .doctor-summary-card {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 20px;
-    border: 1px solid #e1eceb;
-    border-radius: 16px;
+    gap: 12px;
+    padding: 15px 20px;
+    border-right: 1px solid #e2e8f0;
     background: #fff;
-    box-shadow: 0 5px 18px rgb(17 64 63 / 4%);
+}
+
+.doctor-summary-card:last-child {
+    border-right: 0;
 }
 
 .doctor-summary-icon {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    flex: 0 0 auto;
-    border-radius: 13px;
-    color: #087f83;
-    background: #e8f7f5;
+    display: none;
 }
 
 .doctor-summary-card p {
-    margin: 0 0 5px;
-    color: #667979;
-    font-size: 13px;
+    margin: 0 0 3px;
+    color: #64748b;
+    font-size: 12.5px;
+    font-weight: 500;
 }
 
 .doctor-summary-card strong {
-    color: #173f3e;
-    font-size: 25px;
+    color: #0f172a;
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
 
 .doctor-panel {
-    padding: 26px;
-    border: 1px solid #e1eceb;
-    border-radius: 20px;
+    padding: 22px 24px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
     background: #fff;
-    box-shadow: 0 8px 26px rgb(17 64 63 / 4%);
+    box-shadow: 0 1px 3px rgb(15 23 42 / 4%);
 }
 
 .doctor-panel-heading {
@@ -102,9 +103,10 @@
 }
 
 .doctor-panel-heading h2 {
-    margin: 0 0 7px;
-    color: #173f3e;
-    font-size: 22px;
+    margin: 0 0 4px;
+    color: #0f172a;
+    font-size: 18px;
+    font-weight: 700;
 }
 
 .doctor-secondary-button,
@@ -112,36 +114,38 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 42px;
-    padding: 10px 15px;
-    border-radius: 10px;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 8px;
     font: inherit;
-    font-size: 14px;
-    font-weight: 700;
+    font-size: 13.5px;
+    font-weight: 600;
     cursor: pointer;
-    transition: background .18s ease, transform .18s ease;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
 
 .doctor-secondary-button {
-    color: #087f83;
+    color: #334155;
     background: #fff;
-    border: 1px solid #b8dcda;
+    border: 1px solid #cbd5e1;
 }
 
 .doctor-secondary-button:hover:not(:disabled) {
-    background: #eff9f8;
+    color: #075d61;
+    border-color: #0b7c7f;
+    background: #f0f9f9;
 }
 
 .doctor-primary-button {
     color: #fff;
-    background: #087f83;
-    border: 1px solid #087f83;
+    background: #0b7c7f;
+    border: 1px solid #0b7c7f;
 }
 
 .doctor-primary-button:hover:not(:disabled) {
-    background: #066c70;
-    transform: translateY(-1px);
+    background: #075d61;
+    border-color: #075d61;
 }
 
 .doctor-secondary-button:disabled,
@@ -464,13 +468,14 @@
 @media (max-width: 760px) {
     .doctor-appointments-page,
     .doctor-reports-page {
-        width: min(100% - 24px, 1180px);
+        width: min(100% - 24px, 1140px);
         margin-top: 18px;
     }
 
-    .doctor-page-hero { padding: 25px 22px; }
-    .doctor-page-hero-icon { width: 42px; }
-    .doctor-summary-grid { grid-template-columns: 1fr; gap: 10px; }
+    .doctor-page-hero { padding: 0 0 16px; }
+    .doctor-summary-grid { grid-template-columns: 1fr; }
+    .doctor-summary-card { border-right: 0; border-bottom: 1px solid #e2e8f0; }
+    .doctor-summary-card:last-child { border-bottom: 0; }
     .doctor-panel { padding: 18px 14px; }
     .doctor-panel-heading { align-items: flex-start; }
     .doctor-filters { grid-template-columns: 1fr; }

@@ -4,7 +4,6 @@ import {
     Users,
     UserRound,
     UserPlus,
-    Mail,
     CalendarDays,
     RefreshCw,
     AlertCircle,
@@ -263,62 +262,58 @@ function ReceptionPatientsPage() {
                     </div>
                 ) : (
                     <>
-                        <div className="doctor-appointment-list">
-                            {patients.map((patient) => {
-                                const isLocked = Number(patient.status) === 1;
+                        <div className="reception-data-table-wrap">
+                            <table className="reception-data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Bệnh nhân</th>
+                                        <th>Số điện thoại</th>
+                                        <th>Email</th>
+                                        <th>Ngày sinh</th>
+                                        <th>Trạng thái</th>
+                                        <th className="reception-th-right">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {patients.map((patient) => {
+                                        const isLocked = Number(patient.status) === 1;
 
-                                return (
-                                    <article className="doctor-appointment-card" key={patient.uuid}>
-                                        <div className="doctor-appointment-top">
-                                            <div>
-                                                <span className="doctor-field-label">Bệnh nhân</span>
-                                                <h3>{patient.fullName}</h3>
-                                            </div>
-                                            <span
-                                                className={`doctor-status doctor-status-${isLocked ? 'cancelled' : 'confirmed'}`}
-                                            >
-                                                {isLocked ? 'Đã khóa' : 'Đang hoạt động'}
-                                            </span>
-                                        </div>
-
-                                        <div className="doctor-appointment-details">
-                                            <div>
-                                                <UserRound size={18} />
-                                                <span>
-                                                    <small>Số điện thoại</small>
-                                                    <strong>{patient.phone || 'Chưa có thông tin'}</strong>
-                                                </span>
-                                            </div>
-                                            <div>
-                                                <Mail size={18} />
-                                                <span>
-                                                    <small>Email</small>
-                                                    <strong>{patient.email || 'Chưa có thông tin'}</strong>
-                                                </span>
-                                            </div>
-                                            <div>
-                                                <CalendarDays size={18} />
-                                                <span>
-                                                    <small>Ngày sinh</small>
-                                                    <strong>{formatDob(patient.dateOfBirth)}</strong>
-                                                </span>
-                                            </div>
-                                        </div>
-                                        {!isLocked && (
-                                            <div className="doctor-appointment-actions reception-actions">
-                                                <Link
-                                                    to={`/reception/booking?patient=${patient.uuid}`}
-                                                    className="doctor-primary-button"
-                                                    style={{ textDecoration: 'none' }}
-                                                >
-                                                    <CalendarDays size={16} />
-                                                    Đặt lịch khám
-                                                </Link>
-                                            </div>
-                                        )}
-                                    </article>
-                                );
-                            })}
+                                        return (
+                                            <tr key={patient.uuid}>
+                                                <td data-label="Bệnh nhân">
+                                                    <strong>{patient.fullName}</strong>
+                                                </td>
+                                                <td data-label="Số điện thoại" className="reception-td-mono">
+                                                    {patient.phone || '—'}
+                                                </td>
+                                                <td data-label="Email">{patient.email || '—'}</td>
+                                                <td data-label="Ngày sinh" className="reception-td-mono">
+                                                    {formatDob(patient.dateOfBirth)}
+                                                </td>
+                                                <td data-label="Trạng thái">
+                                                    <span
+                                                        className={`doctor-status doctor-status-${isLocked ? 'cancelled' : 'confirmed'}`}
+                                                    >
+                                                        {isLocked ? 'Đã khóa' : 'Đang hoạt động'}
+                                                    </span>
+                                                </td>
+                                                <td data-label="Thao tác" className="reception-td-right">
+                                                    {!isLocked && (
+                                                        <Link
+                                                            to={`/reception/booking?patient=${patient.uuid}`}
+                                                            className="doctor-primary-button reception-table-btn"
+                                                            style={{ textDecoration: 'none' }}
+                                                        >
+                                                            <CalendarDays size={14} />
+                                                            Đặt lịch
+                                                        </Link>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
                         </div>
 
                         <Pagination

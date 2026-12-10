@@ -332,14 +332,11 @@ function ProfilePage({ embedded = false, section = 'profile' }) {
                 <header className="profile-hero">
                     <div className="profile-hero-user">
                         <div className="profile-hero-avatar">
-                            <UserRound size={36} />
+                            <UserRound size={22} />
                         </div>
                         <div>
-                            <div className="profile-hero-badge">
-                                <ShieldCheck size={14} /> Tài khoản bệnh nhân
-                            </div>
                             <h1>{form.fullName || 'Hồ sơ cá nhân'}</h1>
-                            <p>Quản lý thông tin bảo mật và hồ sơ y tế tại Bệnh viện Nam Lương Sơn.</p>
+                            <p>{form.email || 'Quản lý thông tin tài khoản và bảo mật.'}</p>
                         </div>
                     </div>
                 </header>

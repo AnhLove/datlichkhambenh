@@ -49,21 +49,20 @@
 }
 
 .brand-mark {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     display: grid;
     place-items: center;
     flex-shrink: 0;
 
     color: #ffffff;
-    background: linear-gradient(145deg, #109497, #076366);
-    border-radius: 13px;
-    box-shadow: 0 6px 16px rgba(11, 124, 127, 0.24);
-    transition: transform 0.2s ease;
+    background: #0b7c7f;
+    border-radius: 10px;
+    transition: background-color 0.2s ease;
 }
 
 .brand:hover .brand-mark {
-    transform: scale(1.03);
+    background: #075d61;
 }
 
 .brand-text {

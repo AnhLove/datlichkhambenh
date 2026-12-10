@@ -1,15 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     CalendarDays,
-    Clock3,
-    Stethoscope,
-    Building2,
-    ClipboardList,
     RefreshCw,
+    Search,
     X,
     Ban,
     AlertCircle,
-    CheckCircle2,
 } from 'lucide-react';
 import { getMyAppointments, cancelAppointment } from '../../services/appointmentService';
 import { fetchAllPages } from '../../utils/paging';
@@ -68,11 +64,35 @@ function formatDateTime(value) {
     }).format(date);
 }
 
+function formatShortDateParts(value) {
+    if (!value) return { day: '--', monthYear: '--/--' };
+    const date = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return { day: '--', monthYear: value };
+
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    const weekday = new Intl.DateTimeFormat('vi-VN', { weekday: 'short' }).format(date);
+
+    return { day, monthYear: `Th${month}/${year}`, weekday };
+}
+
+function normalizeSearchText(value) {
+    return String(value ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
 function MyAppointmentsPage() {
     const [appointments, setAppointments] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
+
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
 
     const [selectedAppointment, setSelectedAppointment] = useState(null);
     const [cancelReason, setCancelReason] = useState('');
@@ -162,6 +182,36 @@ function MyAppointmentsPage() {
 
     const completedCount = appointments.filter((appointment) => Number(appointment.status) === 4).length;
 
+    const filteredAppointments = useMemo(() => {
+        const keyword = normalizeSearchText(searchQuery);
+
+        return appointments.filter((appointment) => {
+            if (statusFilter !== 'all' && String(appointment.status) !== statusFilter) {
+                return false;
+            }
+
+            if (!keyword) return true;
+
+            const searchable = normalizeSearchText(
+                [
+                    appointment.doctorName,
+                    appointment.departmentName,
+                    appointment.reason,
+                    appointment.timeSlot,
+                    appointment.appointmentDate,
+                    formatDate(appointment.appointmentDate),
+                    getStatus(appointment.status).label,
+                ]
+                    .filter(Boolean)
+                    .join(' ')
+            );
+
+            return searchable.includes(keyword);
+        });
+    }, [appointments, searchQuery, statusFilter]);
+
+    const hasActiveFilter = Boolean(searchQuery.trim()) || statusFilter !== 'all';
+
     return (
         <div className="my-appointments-page">
             <section className="my-appointments-hero">
@@ -186,43 +236,35 @@ function MyAppointmentsPage() {
 
             <section className="appointment-summary" aria-label="Tổng quan lịch khám">
                 <article className="appointment-summary-card">
-                    <span className="appointment-summary-icon pending-icon">
-                        <Clock3 size={21} />
-                    </span>
-                    <div>
-                        <p>Chờ xác nhận</p>
-                        <strong>{pendingCount}</strong>
-                    </div>
+                    <p>
+                        <span className="summary-dot summary-dot-pending" aria-hidden="true" />
+                        Chờ xác nhận
+                    </p>
+                    <strong>{pendingCount}</strong>
                 </article>
 
                 <article className="appointment-summary-card">
-                    <span className="appointment-summary-icon confirmed-icon">
-                        <CheckCircle2 size={21} />
-                    </span>
-                    <div>
-                        <p>Đã xác nhận</p>
-                        <strong>{confirmedCount}</strong>
-                    </div>
+                    <p>
+                        <span className="summary-dot summary-dot-confirmed" aria-hidden="true" />
+                        Đã xác nhận
+                    </p>
+                    <strong>{confirmedCount}</strong>
                 </article>
 
                 <article className="appointment-summary-card">
-                    <span className="appointment-summary-icon completed-icon">
-                        <ClipboardList size={21} />
-                    </span>
-                    <div>
-                        <p>Đã hoàn thành</p>
-                        <strong>{completedCount}</strong>
-                    </div>
+                    <p>
+                        <span className="summary-dot summary-dot-completed" aria-hidden="true" />
+                        Đã hoàn thành
+                    </p>
+                    <strong>{completedCount}</strong>
                 </article>
 
                 <article className="appointment-summary-card">
-                    <span className="appointment-summary-icon total-icon">
-                        <CalendarDays size={21} />
-                    </span>
-                    <div>
-                        <p>Tổng lịch khám</p>
-                        <strong>{appointments.length}</strong>
-                    </div>
+                    <p>
+                        <span className="summary-dot summary-dot-total" aria-hidden="true" />
+                        Tổng lịch khám
+                    </p>
+                    <strong>{appointments.length}</strong>
                 </article>
             </section>
 
@@ -230,7 +272,11 @@ function MyAppointmentsPage() {
                 <div className="appointment-list-heading">
                     <div>
                         <h2>Danh sách lịch hẹn</h2>
-                        <p>Thông tin các lịch khám của bạn</p>
+                        <p>
+                            {hasActiveFilter
+                                ? `Hiển thị ${filteredAppointments.length} / ${appointments.length} lịch khám`
+                                : `${appointments.length} lịch khám đã đăng ký`}
+                        </p>
                     </div>
 
                     <button
@@ -239,10 +285,50 @@ function MyAppointmentsPage() {
                         onClick={handleRetry}
                         disabled={isLoading}
                     >
-                        <RefreshCw size={16} className={isLoading ? 'refresh-spinning' : ''} />
+                        <RefreshCw size={15} className={isLoading ? 'refresh-spinning' : ''} />
                         Làm mới
                     </button>
                 </div>
+
+                {!isLoading && !error && appointments.length > 0 && (
+                    <div className="appointment-toolbar">
+                        <div className="appointment-search-box">
+                            <Search size={16} aria-hidden="true" />
+                            <input
+                                type="search"
+                                value={searchQuery}
+                                onChange={(event) => setSearchQuery(event.target.value)}
+                                placeholder="Tìm theo bác sĩ, chuyên khoa, ngày khám, lý do..."
+                                aria-label="Tìm kiếm lịch khám"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    className="appointment-search-clear"
+                                    aria-label="Xóa từ khóa tìm kiếm"
+                                    onClick={() => setSearchQuery('')}
+                                >
+                                    <X size={14} />
+                                </button>
+                            )}
+                        </div>
+
+                        <select
+                            className="appointment-filter-select"
+                            value={statusFilter}
+                            onChange={(event) => setStatusFilter(event.target.value)}
+                            aria-label="Lọc theo trạng thái"
+                        >
+                            <option value="all">Tất cả trạng thái</option>
+                            <option value="1">Chờ xác nhận</option>
+                            <option value="2">Đã xác nhận</option>
+                            <option value="3">Đã check-in</option>
+                            <option value="4">Đã hoàn thành</option>
+                            <option value="5">Đã hủy</option>
+                            <option value="6">Không đến</option>
+                        </select>
+                    </div>
+                )}
 
                 {isLoading ? (
                     <div className="appointment-state" role="status" aria-live="polite">
@@ -273,93 +359,102 @@ function MyAppointmentsPage() {
                             Đặt lịch khám
                         </Link>
                     </div>
+                ) : filteredAppointments.length === 0 ? (
+                    <div className="appointment-state appointment-empty-filter">
+                        <span className="appointment-state-icon">
+                            <Search size={26} />
+                        </span>
+                        <h3>Không tìm thấy lịch khám phù hợp</h3>
+                        <p>Thử thay đổi từ khóa tìm kiếm hoặc chọn trạng thái khác.</p>
+                        <button
+                            type="button"
+                            className="appointment-refresh-button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setStatusFilter('all');
+                            }}
+                        >
+                            Xóa bộ lọc
+                        </button>
+                    </div>
                 ) : (
                     <div className="appointment-list">
-                        {appointments.map((appointment, index) => {
+                        {filteredAppointments.map((appointment, index) => {
                             const status = getStatus(appointment.status);
                             const canCancel = CANCELLABLE_STATUSES.includes(Number(appointment.status));
+                            const dateParts = formatShortDateParts(appointment.appointmentDate);
 
                             return (
                                 <article
-                                    className="appointment-card"
+                                    className="appointment-row"
                                     key={
                                         appointment.uuid ??
                                         `${appointment.appointmentDate}-${appointment.timeSlot}-${index}`
                                     }
                                 >
-                                    <div className="appointment-card-top">
-                                        <div className="appointment-card-date">
-                                            <span className="appointment-date-icon">
-                                                <CalendarDays size={20} />
+                                    <div className="appointment-date-badge" aria-label={formatDate(appointment.appointmentDate)}>
+                                        <span className="appointment-date-weekday">{dateParts.weekday}</span>
+                                        <strong>{dateParts.day}</strong>
+                                        <small>{dateParts.monthYear}</small>
+                                    </div>
+
+                                    <div className="appointment-row-main">
+                                        <div className="appointment-row-header">
+                                            <div className="appointment-row-title">
+                                                <strong>{appointment.departmentName || 'Chuyên khoa'}</strong>
+                                                <span className="appointment-row-dot" aria-hidden="true">
+                                                    ·
+                                                </span>
+                                                <span className="appointment-row-doctor">
+                                                    {appointment.doctorName || 'Chưa phân công bác sĩ'}
+                                                </span>
+                                            </div>
+
+                                            <span className={`appointment-status appointment-status-${status.className}`}>
+                                                {status.label}
                                             </span>
-                                            <div>
-                                                <span className="appointment-field-label">Ngày khám</span>
-                                                <strong>{formatDate(appointment.appointmentDate)}</strong>
-                                            </div>
                                         </div>
 
-                                        <span className={`appointment-status appointment-status-${status.className}`}>
-                                            {status.label}
-                                        </span>
-                                    </div>
-
-                                    <div className="appointment-card-details">
-                                        <div className="appointment-detail">
-                                            <Stethoscope size={18} />
-                                            <div>
-                                                <span className="appointment-field-label">Bác sĩ</span>
-                                                <strong>{appointment.doctorName || 'Chưa có thông tin'}</strong>
-                                            </div>
+                                        <div className="appointment-row-meta">
+                                            <span>{appointment.timeSlot || 'Chưa có khung giờ'}</span>
+                                            <span className="appointment-row-dot" aria-hidden="true">
+                                                ·
+                                            </span>
+                                            <span>{formatDate(appointment.appointmentDate)}</span>
+                                            {appointment.checkedInAt && (
+                                                <>
+                                                    <span className="appointment-row-dot" aria-hidden="true">
+                                                        ·
+                                                    </span>
+                                                    <span className="appointment-meta-checkin">
+                                                        Check-in: {formatDateTime(appointment.checkedInAt)}
+                                                    </span>
+                                                </>
+                                            )}
                                         </div>
 
-                                        <div className="appointment-detail">
-                                            <Building2 size={18} />
-                                            <div>
-                                                <span className="appointment-field-label">Chuyên khoa</span>
-                                                <strong>{appointment.departmentName || 'Chưa có thông tin'}</strong>
-                                            </div>
-                                        </div>
-
-                                        <div className="appointment-detail">
-                                            <Clock3 size={18} />
-                                            <div>
-                                                <span className="appointment-field-label">Khung giờ</span>
-                                                <strong>{appointment.timeSlot || 'Chưa có thông tin'}</strong>
-                                            </div>
-                                        </div>
-
-                                        <div className="appointment-detail">
-                                            <ClipboardList size={18} />
-                                            <div>
-                                                <span className="appointment-field-label">Lý do khám</span>
-                                                <strong className="appointment-reason">
-                                                    {appointment.reason || 'Không có thông tin'}
-                                                </strong>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {appointment.checkedInAt && (
-                                        <p className="appointment-checkin-info">
-                                            Thời gian check-in: {formatDateTime(appointment.checkedInAt)}
-                                        </p>
-                                    )}
-
-                                    <div className="appointment-card-footer">
-                                        <span className="appointment-created-at">
-                                            Ngày tạo: {formatDateTime(appointment.createdAt)}
-                                        </span>
-
-                                        {canCancel && (
-                                            <button
-                                                type="button"
-                                                className="appointment-cancel-button"
-                                                onClick={() => openCancelDialog(appointment)}
-                                            >
-                                                <Ban size={16} />
-                                                Hủy lịch
-                                            </button>
+                                        {appointment.reason && (
+                                            <p className="appointment-row-reason">
+                                                <span>Lý do: {appointment.reason}</span>
+                                            </p>
                                         )}
+
+                                        <div className="appointment-row-footer">
+                                            <span className="appointment-created-at">
+                                                Tạo lúc: {formatDateTime(appointment.createdAt)}
+                                            </span>
+
+                                            {canCancel && (
+                                                <button
+                                                    type="button"
+                                                    className="appointment-cancel-button"
+                                                    onClick={() => openCancelDialog(appointment)}
+                                                >
+                                                    <Ban size={14} />
+                                                    Hủy lịch
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 </article>
                             );
