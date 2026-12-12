@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Check, RefreshCw, X } from 'lucide-react';
+import { CalendarCheck2, Check, Clock3, RefreshCw, Search, Stethoscope, X } from 'lucide-react';
 
 import { searchDoctors } from '../../services/doctorService';
 import { getWorkingHoursByStatus, updateWorkingHourStatus } from '../../services/workingHourService';
 import { fetchAllPages } from '../../utils/paging';
 import { unwrapList } from '../../utils/unwrap';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { AdminPageHero, AdminSparkCard } from './AdminKpiCard';
+import { getAvatarToneClass, getTwoLetterInitials } from './adminAvatarUtils';
 
 import './AdminPage.css';
 
@@ -40,6 +42,7 @@ function AdminWorkingHoursPage() {
     const [status, setStatus] = useState(STATUS_PENDING);
     const [items, setItems] = useState([]);
     const [doctors, setDoctors] = useState([]);
+    const [keyword, setKeyword] = useState('');
 
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
@@ -141,38 +144,47 @@ function AdminWorkingHoursPage() {
     };
 
     const confirmWillApprove = confirmItem?.nextStatus === STATUS_APPROVED;
+    const normalizedKeyword = keyword.trim().toLowerCase();
+    const getDepartmentName = (item) => doctorByUuid.get(item.doctorUuid)?.departmentName || '';
+
+    const visibleItems = items.filter((item) => {
+        if (!normalizedKeyword) return true;
+        const docName = getDoctorName(item).toLowerCase();
+        const deptName = getDepartmentName(item).toLowerCase();
+        return docName.includes(normalizedKeyword) || deptName.includes(normalizedKeyword);
+    });
+
+    const uniqueDoctorCount = new Set(items.map((item) => item.doctorUuid).filter(Boolean)).size;
+    const currentTabLabel = TABS.find((tab) => tab.value === status)?.label || 'Lịch làm việc';
 
     return (
         <section className="admin-page">
-            <div className="admin-page__heading">
-                <div>
-                    <h1>Duyệt lịch làm việc</h1>
+            <AdminPageHero
+                breadcrumb="Duyệt lịch làm việc"
+                icon={Clock3}
+                title="Duyệt lịch làm việc"
+                description="Bác sĩ chỉ có khung giờ trống cho bệnh nhân sau khi lịch làm việc được duyệt."
+            />
 
-                    <p>
-                        Bác sĩ chỉ có khung giờ trống cho bệnh nhân sau khi lịch làm việc được duyệt. Lịch đã xử lý
-                        không đổi lại được, bác sĩ phải gửi lại để chờ duyệt.
-                    </p>
-                </div>
-            </div>
-
-            <div className="admin-toolbar">
-                <div className="admin-toolbar__quick" style={{ marginLeft: 0 }}>
-                    {TABS.map((tab) => (
-                        <button
-                            key={tab.value}
-                            type="button"
-                            className={`admin-btn ${status === tab.value ? 'admin-btn-primary' : ''}`}
-                            onClick={() => handleTabChange(tab.value)}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
-
-                <button type="button" className="admin-btn" onClick={handleRefresh} disabled={loading}>
-                    <RefreshCw size={16} />
-                    Làm mới
-                </button>
+            <div className="admin-spark-grid admin-spark-grid--3">
+                <AdminSparkCard
+                    tone={status === STATUS_PENDING ? 'amber' : status === STATUS_APPROVED ? 'green' : 'red'}
+                    icon={Clock3}
+                    label={`Lịch mục "${currentTabLabel}"`}
+                    value={items.length.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="blue"
+                    icon={CalendarCheck2}
+                    label="Kết quả hiển thị"
+                    value={visibleItems.length.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="teal"
+                    icon={Stethoscope}
+                    label="Bác sĩ liên quan"
+                    value={uniqueDoctorCount.toLocaleString('vi-VN')}
+                />
             </div>
 
             {notice && (
@@ -187,16 +199,53 @@ function AdminWorkingHoursPage() {
                 </p>
             )}
 
-            <div className="admin-panel">
+            <div className="admin-filter-card">
+                <div className="admin-toolbar__quick" style={{ marginLeft: 0 }}>
+                    {TABS.map((tab) => (
+                        <button
+                            key={tab.value}
+                            type="button"
+                            className={`admin-quick-tab ${status === tab.value ? 'active' : ''}`}
+                            onClick={() => handleTabChange(tab.value)}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
+                <div className="admin-toolbar-search">
+                    <Search size={15} />
+                    <input
+                        type="text"
+                        aria-label="Tìm bác sĩ hoặc chuyên khoa"
+                        value={keyword}
+                        placeholder="Tìm tên bác sĩ hoặc chuyên khoa..."
+                        onChange={(event) => setKeyword(event.target.value)}
+                    />
+                </div>
+
+                <button
+                    type="button"
+                    className="admin-btn admin-toolbar-spacer"
+                    onClick={handleRefresh}
+                    disabled={loading}
+                >
+                    <RefreshCw size={15} />
+                    Làm mới
+                </button>
+            </div>
+
+            <div className="admin-card">
                 {loading ? (
                     <p className="admin-empty">Đang tải...</p>
-                ) : items.length === 0 ? (
+                ) : visibleItems.length === 0 ? (
                     <p className="admin-empty">Không có lịch làm việc nào ở trạng thái này.</p>
                 ) : (
                     <div className="admin-table-wrap">
                         <table className="admin-table">
                             <thead>
                                 <tr>
+                                    <th className="admin-col-index">#</th>
                                     <th>Bác sĩ</th>
                                     <th>Chuyên khoa</th>
                                     <th>Thứ</th>
@@ -206,51 +255,88 @@ function AdminWorkingHoursPage() {
                             </thead>
 
                             <tbody>
-                                {items.map((item) => (
-                                    <tr key={item.uuid}>
-                                        <td>
-                                            <strong>{getDoctorName(item)}</strong>
-                                        </td>
+                                {visibleItems.map((item, index) => {
+                                    const doctorName = getDoctorName(item);
+                                    const deptName = getDepartmentName(item);
+                                    const shiftNum = Number(item.shiftType);
+                                    const shiftClass =
+                                        shiftNum === 4
+                                            ? 'admin-tag-danger'
+                                            : shiftNum === 1
+                                              ? 'admin-tag-info'
+                                              : 'admin-tag-success';
 
-                                        <td>{doctorByUuid.get(item.doctorUuid)?.departmentName || '—'}</td>
+                                    return (
+                                        <tr key={item.uuid}>
+                                            <td className="admin-col-index">{index + 1}</td>
 
-                                        <td>{DAYS[Number(item.dayOfWeek)] || '—'}</td>
-
-                                        <td>{SHIFTS[Number(item.shiftType)] || '—'}</td>
-
-                                        <td className="admin-col-actions">
-                                            {status === STATUS_PENDING && (
-                                                <>
-                                                    <button
-                                                        type="button"
-                                                        className="admin-icon-btn"
-                                                        title="Duyệt"
-                                                        aria-label={`Duyệt lịch của ${getDoctorName(item)}`}
-                                                        onClick={() => handleChangeStatus(item, STATUS_APPROVED)}
-                                                        disabled={processingId === item.uuid}
+                                            <td>
+                                                <div className="admin-identity">
+                                                    <span
+                                                        className={`admin-avatar-mini ${getAvatarToneClass(doctorName)}`}
+                                                        aria-hidden="true"
                                                     >
-                                                        <Check size={16} />
-                                                    </button>
+                                                        {getTwoLetterInitials(doctorName)}
+                                                    </span>
+                                                    <strong>{doctorName}</strong>
+                                                </div>
+                                            </td>
 
-                                                    <button
-                                                        type="button"
-                                                        className="admin-icon-btn admin-icon-btn-danger"
-                                                        title="Từ chối"
-                                                        aria-label={`Từ chối lịch của ${getDoctorName(item)}`}
-                                                        onClick={() => handleChangeStatus(item, STATUS_REJECTED)}
-                                                        disabled={processingId === item.uuid}
-                                                    >
-                                                        <X size={16} />
-                                                    </button>
-                                                </>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
+                                            <td>
+                                                <span className="admin-tag admin-tag-teal">{deptName || '—'}</span>
+                                            </td>
+
+                                            <td>{DAYS[Number(item.dayOfWeek)] || '—'}</td>
+
+                                            <td>
+                                                <span className={`admin-tag ${shiftClass}`}>
+                                                    {SHIFTS[shiftNum] || '—'}
+                                                </span>
+                                            </td>
+
+                                            <td className="admin-col-actions">
+                                                {status === STATUS_PENDING && (
+                                                    <div className="admin-row-actions">
+                                                        <button
+                                                            type="button"
+                                                            className="admin-inline-btn admin-btn-approve"
+                                                            title="Duyệt"
+                                                            aria-label={`Duyệt lịch của ${doctorName}`}
+                                                            onClick={() => handleChangeStatus(item, STATUS_APPROVED)}
+                                                            disabled={processingId === item.uuid}
+                                                        >
+                                                            <Check size={14} strokeWidth={2.2} />
+                                                            Duyệt
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            className="admin-inline-btn admin-btn-reject"
+                                                            title="Từ chối"
+                                                            aria-label={`Từ chối lịch của ${doctorName}`}
+                                                            onClick={() => handleChangeStatus(item, STATUS_REJECTED)}
+                                                            disabled={processingId === item.uuid}
+                                                        >
+                                                            <X size={14} strokeWidth={2.2} />
+                                                            Từ chối
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>
                 )}
+
+                <div className="admin-card__footer">
+                    <span>
+                        Hiển thị <strong>{visibleItems.length.toLocaleString('vi-VN')}</strong> /{' '}
+                        {items.length.toLocaleString('vi-VN')} lịch làm việc ({uniqueDoctorCount} bác sĩ)
+                    </span>
+                </div>
             </div>
 
             <ConfirmDialog

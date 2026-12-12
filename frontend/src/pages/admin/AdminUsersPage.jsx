@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Lock, Plus, RefreshCw, Unlock, X } from 'lucide-react';
+import { Lock, Plus, RefreshCw, Search, ShieldAlert, Unlock, UserCheck, Users, UserPlus, X } from 'lucide-react';
 
+import { getDepartments } from '../../services/departmentService';
+import { createDoctor } from '../../services/doctorService';
 import { createStaff, getUsers, updateUserStatus } from '../../services/userService';
 import Pagination from '../../components/common/Pagination';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { unwrapPage } from '../../utils/unwrap';
+import { unwrapList, unwrapPage } from '../../utils/unwrap';
+import { AdminPageHero, AdminSparkCard } from './AdminKpiCard';
+import { getAvatarToneClass, getTwoLetterInitials } from './adminAvatarUtils';
 
 import './AdminPage.css';
 
@@ -20,11 +24,15 @@ const ROLE_LABELS = {
 };
 
 const EMPTY_FORM = {
+    accountType: 'staff',
     fullName: '',
     phone: '',
     email: '',
     password: '',
     dateOfBirth: '',
+    departmentId: '',
+    yearsExperience: '',
+    bio: '',
 };
 
 const PAGE_SIZE = 20;
@@ -61,8 +69,14 @@ function formatDate(value) {
 }
 
 function validateForm(form) {
-    if (!form.fullName.trim()) {
+    const fullName = form.fullName.trim();
+
+    if (!fullName) {
         return 'Họ tên không được để trống.';
+    }
+
+    if (fullName.length > 150) {
+        return 'Họ tên không được vượt quá 150 ký tự.';
     }
 
     if (!PHONE_REGEX.test(form.phone.trim())) {
@@ -79,6 +93,21 @@ function validateForm(form) {
 
     if (new TextEncoder().encode(form.password).length > 72) {
         return 'Mật khẩu không được vượt quá 72 byte (ký tự có dấu chiếm nhiều byte).';
+    }
+
+    if (form.accountType === 'doctor') {
+        if (!form.departmentId) {
+            return 'Vui lòng chọn chuyên khoa.';
+        }
+
+        const yearsText = String(form.yearsExperience).trim();
+        if (yearsText !== '' && (!/^\d+$/.test(yearsText) || Number(yearsText) > 100)) {
+            return 'Số năm kinh nghiệm phải là số nguyên từ 0 đến 100.';
+        }
+
+        if (form.bio.length > 1000) {
+            return 'Giới thiệu không được vượt quá 1000 ký tự.';
+        }
     }
 
     return '';
@@ -113,12 +142,46 @@ function AdminUsersPage() {
     const [formError, setFormError] = useState('');
     const [saving, setSaving] = useState(false);
 
+    const [departments, setDepartments] = useState([]);
+    const [loadingDepartments, setLoadingDepartments] = useState(false);
+    const [departmentsError, setDepartmentsError] = useState('');
+
     // Tài khoản đang chờ xác nhận khóa/mở khóa
     const [confirmUser, setConfirmUser] = useState(null);
 
     const reload = () => {
         setReloadKey((key) => key + 1);
     };
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function loadDepartments() {
+            setLoadingDepartments(true);
+
+            try {
+                const response = await getDepartments();
+                if (!cancelled) {
+                    setDepartments(unwrapList(response));
+                    setDepartmentsError('');
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setDepartmentsError(err?.message || 'Không thể tải danh sách chuyên khoa.');
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoadingDepartments(false);
+                }
+            }
+        }
+
+        loadDepartments();
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -223,9 +286,30 @@ function AdminUsersPage() {
         reload();
     };
 
-    const openCreate = () => {
+    const openCreate = async (accountType = 'staff') => {
         setFormError('');
-        setForm({ ...EMPTY_FORM });
+        setForm({ ...EMPTY_FORM, accountType });
+
+        if (accountType === 'doctor' && departments.length === 0 && !loadingDepartments) {
+            setLoadingDepartments(true);
+            try {
+                const response = await getDepartments();
+                setDepartments(unwrapList(response));
+                setDepartmentsError('');
+            } catch (err) {
+                setDepartmentsError(err?.message || 'Không thể tải danh sách chuyên khoa.');
+            } finally {
+                setLoadingDepartments(false);
+            }
+        }
+    };
+
+    const setField = (name) => (event) => {
+        const { value } = event.target;
+        setForm((prev) => ({
+            ...prev,
+            [name]: value,
+        }));
     };
 
     const handleSave = async (event) => {
@@ -242,16 +326,32 @@ function AdminUsersPage() {
         setFormError('');
 
         try {
-            await createStaff({
-                fullName: form.fullName.trim(),
-                phone: form.phone.trim(),
-                email: form.email.trim(),
-                password: form.password,
-                dateOfBirth: form.dateOfBirth || null,
-            });
+            if (form.accountType === 'doctor') {
+                await createDoctor({
+                    fullName: form.fullName.trim(),
+                    phone: form.phone.trim(),
+                    email: form.email.trim(),
+                    password: form.password,
+                    departmentId: Number(form.departmentId),
+                    yearsExperience:
+                        String(form.yearsExperience).trim() === '' ? null : Number(form.yearsExperience),
+                    bio: form.bio.trim(),
+                });
+
+                setNotice('Đã tạo tài khoản bác sĩ.');
+            } else {
+                await createStaff({
+                    fullName: form.fullName.trim(),
+                    phone: form.phone.trim(),
+                    email: form.email.trim(),
+                    password: form.password,
+                    dateOfBirth: form.dateOfBirth || null,
+                });
+
+                setNotice('Đã tạo tài khoản lễ tân.');
+            }
 
             setForm(null);
-            setNotice('Đã tạo tài khoản lễ tân.');
 
             setLoading(true);
             setLoadError('');
@@ -305,65 +405,70 @@ function AdminUsersPage() {
     };
 
     const visibleUsers = users;
+    const activeOnPage = visibleUsers.filter((user) => Number(user.status) !== STATUS_LOCKED).length;
+    const lockedOnPage = visibleUsers.length - activeOnPage;
 
     const confirmWillLock = confirmUser ? Number(confirmUser.status) !== STATUS_LOCKED : false;
 
+    const getRoleTagClass = (role) => {
+        const num = Number(role);
+        if (num === 4) return 'admin-tag-violet';
+        if (num === 2) return 'admin-tag-teal';
+        if (num === 3) return 'admin-tag-info';
+        return '';
+    };
+
+    const rowOffset = (Math.max(1, pageInfo.page) - 1) * PAGE_SIZE;
+
     return (
         <section className="admin-page">
-            <div className="admin-page__heading">
-                <div>
-                    <h1>Quản lý tài khoản</h1>
-                    <p>Xem danh sách người dùng, khóa hoặc mở khóa tài khoản và tạo tài khoản lễ tân.</p>
-                </div>
+            <AdminPageHero
+                breadcrumb="Quản lý tài khoản"
+                icon={Users}
+                title="Quản lý tài khoản"
+                description="Xem danh sách người dùng, khóa hoặc mở khóa tài khoản, tạo tài khoản lễ tân và bác sĩ."
+                actions={
+                    <>
+                        <button type="button" className="admin-btn" onClick={() => openCreate('doctor')}>
+                            <Plus size={16} />
+                            Thêm bác sĩ
+                        </button>
 
-                <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
-                    <Plus size={16} />
-                    Thêm lễ tân
-                </button>
-            </div>
+                        <button type="button" className="admin-btn admin-btn-primary" onClick={() => openCreate('staff')}>
+                            <Plus size={16} />
+                            Thêm lễ tân
+                        </button>
+                    </>
+                }
+            />
 
-            <div className="admin-toolbar">
-                <label className="admin-field admin-field-grow">
-                    <span>Tìm kiếm</span>
-
-                    <input
-                        type="text"
-                        value={keyword}
-                        placeholder="Họ tên, số điện thoại hoặc email"
-                        onChange={(event) => setKeyword(event.target.value)}
-                    />
-                </label>
-
-                <label className="admin-field">
-                    <span>Vai trò</span>
-
-                    <select value={roleFilter} onChange={(event) => handleRoleChange(event.target.value)}>
-                        <option value="all">Tất cả</option>
-
-                        {Object.entries(ROLE_LABELS).map(([code, label]) => (
-                            <option key={code} value={code}>
-                                {label}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-
-                <label className="admin-field">
-                    <span>Trạng thái</span>
-
-                    <select value={statusFilter} onChange={(event) => handleStatusChange(event.target.value)}>
-                        <option value="all">Tất cả</option>
-
-                        <option value={STATUS_ACTIVE}>Hoạt động</option>
-
-                        <option value={STATUS_LOCKED}>Ngừng hoạt động</option>
-                    </select>
-                </label>
-
-                <button type="button" className="admin-btn" onClick={handleReload} disabled={loading}>
-                    <RefreshCw size={16} />
-                    Làm mới
-                </button>
+            <div className="admin-spark-grid">
+                <AdminSparkCard
+                    tone="blue"
+                    icon={Users}
+                    label="Tổng tài khoản phù hợp"
+                    value={pageInfo.totalElements.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="teal"
+                    icon={UserPlus}
+                    label="Hiển thị trang này"
+                    value={visibleUsers.length.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="green"
+                    icon={UserCheck}
+                    label="Đang hoạt động"
+                    value={activeOnPage.toLocaleString('vi-VN')}
+                    sub="trang này"
+                />
+                <AdminSparkCard
+                    tone="red"
+                    icon={ShieldAlert}
+                    label="Ngừng hoạt động"
+                    value={lockedOnPage.toLocaleString('vi-VN')}
+                    sub="trang này"
+                />
             </div>
 
             {notice && (
@@ -378,7 +483,58 @@ function AdminUsersPage() {
                 </p>
             )}
 
-            <div className="admin-panel">
+            <div className="admin-filter-card">
+                <div className="admin-toolbar-search">
+                    <Search size={15} />
+                    <input
+                        type="text"
+                        aria-label="Tìm kiếm tài khoản"
+                        value={keyword}
+                        placeholder="Tìm theo họ tên, số điện thoại hoặc email..."
+                        onChange={(event) => setKeyword(event.target.value)}
+                    />
+                </div>
+
+                <select
+                    className="admin-toolbar-select"
+                    aria-label="Lọc vai trò"
+                    value={roleFilter}
+                    onChange={(event) => handleRoleChange(event.target.value)}
+                >
+                    <option value="all">Tất cả vai trò</option>
+
+                    {Object.entries(ROLE_LABELS).map(([code, label]) => (
+                        <option key={code} value={code}>
+                            {label}
+                        </option>
+                    ))}
+                </select>
+
+                <select
+                    className="admin-toolbar-select"
+                    aria-label="Lọc trạng thái"
+                    value={statusFilter}
+                    onChange={(event) => handleStatusChange(event.target.value)}
+                >
+                    <option value="all">Tất cả trạng thái</option>
+
+                    <option value={STATUS_ACTIVE}>Hoạt động</option>
+
+                    <option value={STATUS_LOCKED}>Ngừng hoạt động</option>
+                </select>
+
+                <button
+                    type="button"
+                    className="admin-btn admin-toolbar-spacer"
+                    onClick={handleReload}
+                    disabled={loading}
+                >
+                    <RefreshCw size={15} />
+                    Làm mới
+                </button>
+            </div>
+
+            <div className="admin-card">
                 {loading ? (
                     <p className="admin-empty">Đang tải...</p>
                 ) : visibleUsers.length === 0 ? (
@@ -388,7 +544,8 @@ function AdminUsersPage() {
                         <table className="admin-table">
                             <thead>
                                 <tr>
-                                    <th>Họ tên</th>
+                                    <th className="admin-col-index">#</th>
+                                    <th>Tài khoản</th>
                                     <th>Số điện thoại</th>
                                     <th>Vai trò</th>
                                     <th>Trạng thái</th>
@@ -398,22 +555,37 @@ function AdminUsersPage() {
                             </thead>
 
                             <tbody>
-                                {visibleUsers.map((user) => {
+                                {visibleUsers.map((user, index) => {
                                     const isLocked = Number(user.status) === STATUS_LOCKED;
 
                                     const isAdmin = Number(user.role) === ROLE_ADMIN;
 
                                     return (
                                         <tr key={user.uuid}>
-                                            <td>
-                                                <strong>{user.fullName}</strong>
+                                            <td className="admin-col-index">{rowOffset + index + 1}</td>
 
-                                                <code className="admin-code">{user.email || '—'}</code>
+                                            <td>
+                                                <div className="admin-identity">
+                                                    <span
+                                                        className={`admin-avatar-mini ${getAvatarToneClass(user.fullName)}`}
+                                                        aria-hidden="true"
+                                                    >
+                                                        {getTwoLetterInitials(user.fullName)}
+                                                    </span>
+                                                    <div className="admin-identity-text">
+                                                        <strong>{user.fullName}</strong>
+                                                        <span className="admin-code">{user.email || '—'}</span>
+                                                    </div>
+                                                </div>
                                             </td>
 
-                                            <td>{user.phone || '—'}</td>
+                                            <td className="admin-mono">{user.phone || '—'}</td>
 
-                                            <td>{ROLE_LABELS[Number(user.role)] || '—'}</td>
+                                            <td>
+                                                <span className={`admin-tag ${getRoleTagClass(user.role)}`}>
+                                                    {ROLE_LABELS[Number(user.role)] || '—'}
+                                                </span>
+                                            </td>
 
                                             <td>
                                                 <span
@@ -425,22 +597,28 @@ function AdminUsersPage() {
                                                 </span>
                                             </td>
 
-                                            <td className="admin-muted">{formatDate(user.createdAt)}</td>
+                                            <td className="admin-muted admin-mono">{formatDate(user.createdAt)}</td>
 
                                             <td className="admin-col-actions">
                                                 {!isAdmin && (
-                                                    <button
-                                                        type="button"
-                                                        className={`admin-icon-btn ${
-                                                            isLocked ? '' : 'admin-icon-btn-danger'
-                                                        }`}
-                                                        title={isLocked ? 'Mở khóa' : 'Khóa tài khoản'}
-                                                        aria-label={`${isLocked ? 'Mở khóa' : 'Khóa'} ${user.fullName}`}
-                                                        onClick={() => handleToggleStatus(user)}
-                                                        disabled={togglingUuid === user.uuid}
-                                                    >
-                                                        {isLocked ? <Unlock size={16} /> : <Lock size={16} />}
-                                                    </button>
+                                                    <div className="admin-row-actions">
+                                                        <button
+                                                            type="button"
+                                                            className={`admin-icon-btn ${
+                                                                isLocked ? 'admin-icon-btn-success' : 'admin-icon-btn-warning'
+                                                            }`}
+                                                            title={isLocked ? 'Mở khóa' : 'Khóa tài khoản'}
+                                                            aria-label={`${isLocked ? 'Mở khóa' : 'Khóa'} ${user.fullName}`}
+                                                            onClick={() => handleToggleStatus(user)}
+                                                            disabled={togglingUuid === user.uuid}
+                                                        >
+                                                            {isLocked ? (
+                                                                <Unlock size={15} strokeWidth={2} />
+                                                            ) : (
+                                                                <Lock size={15} strokeWidth={2} />
+                                                            )}
+                                                        </button>
+                                                    </div>
                                                 )}
                                             </td>
                                         </tr>
@@ -451,19 +629,23 @@ function AdminUsersPage() {
                     </div>
                 )}
 
-                <Pagination
-                    page={pageInfo.page}
-                    totalPages={pageInfo.totalPages}
-                    totalElements={pageInfo.totalElements}
-                    onChange={handlePageChange}
-                    disabled={loading}
-                />
+                {pageInfo.totalElements > 0 && (
+                    <div className="admin-card__footer">
+                        <Pagination
+                            page={pageInfo.page}
+                            totalPages={pageInfo.totalPages}
+                            totalElements={pageInfo.totalElements}
+                            onChange={handlePageChange}
+                            disabled={loading}
+                        />
+                    </div>
+                )}
             </div>
 
             {form && (
                 <div className="admin-modal-backdrop" onMouseDown={() => !saving && setForm(null)}>
                     <form
-                        className="admin-modal"
+                        className="admin-modal admin-modal-wide"
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="staff-modal-title"
@@ -471,7 +653,9 @@ function AdminUsersPage() {
                         onSubmit={handleSave}
                     >
                         <div className="admin-modal__header">
-                            <h2 id="staff-modal-title">Thêm tài khoản lễ tân</h2>
+                            <h2 id="staff-modal-title">
+                                {form.accountType === 'doctor' ? 'Thêm tài khoản bác sĩ' : 'Thêm tài khoản lễ tân'}
+                            </h2>
 
                             <button
                                 type="button"
@@ -484,83 +668,112 @@ function AdminUsersPage() {
                             </button>
                         </div>
 
-                        <label className="admin-field">
-                            <span>Họ tên</span>
+                        <div className="admin-modal-grid">
+                            <label className="admin-field">
+                                <span>Họ tên</span>
 
-                            <input
-                                type="text"
-                                value={form.fullName}
-                                autoFocus
-                                onChange={(event) =>
-                                    setForm((prev) => ({
-                                        ...prev,
-                                        fullName: event.target.value,
-                                    }))
-                                }
-                            />
-                        </label>
+                                <input
+                                    type="text"
+                                    value={form.fullName}
+                                    maxLength={150}
+                                    autoFocus
+                                    onChange={setField('fullName')}
+                                />
+                            </label>
 
-                        <label className="admin-field">
-                            <span>Số điện thoại</span>
+                            <label className="admin-field">
+                                <span>Số điện thoại</span>
 
-                            <input
-                                type="tel"
-                                value={form.phone}
-                                maxLength={15}
-                                onChange={(event) =>
-                                    setForm((prev) => ({
-                                        ...prev,
-                                        phone: event.target.value,
-                                    }))
-                                }
-                            />
-                        </label>
+                                <input
+                                    type="tel"
+                                    value={form.phone}
+                                    maxLength={15}
+                                    onChange={setField('phone')}
+                                />
+                            </label>
 
-                        <label className="admin-field">
-                            <span>Email</span>
+                            <label className="admin-field">
+                                <span>Email</span>
 
-                            <input
-                                type="email"
-                                value={form.email}
-                                onChange={(event) =>
-                                    setForm((prev) => ({
-                                        ...prev,
-                                        email: event.target.value,
-                                    }))
-                                }
-                            />
-                        </label>
+                                <input
+                                    type="email"
+                                    value={form.email}
+                                    maxLength={150}
+                                    onChange={setField('email')}
+                                />
+                            </label>
 
-                        <label className="admin-field">
-                            <span>Mật khẩu</span>
+                            <label className="admin-field">
+                                <span>Mật khẩu</span>
 
-                            <input
-                                type="password"
-                                value={form.password}
-                                autoComplete="new-password"
-                                onChange={(event) =>
-                                    setForm((prev) => ({
-                                        ...prev,
-                                        password: event.target.value,
-                                    }))
-                                }
-                            />
-                        </label>
+                                <input
+                                    type="password"
+                                    value={form.password}
+                                    maxLength={72}
+                                    autoComplete="new-password"
+                                    onChange={setField('password')}
+                                />
+                                <small>Từ 8 đến 72 ký tự.</small>
+                            </label>
 
-                        <label className="admin-field">
-                            <span>Ngày sinh (không bắt buộc)</span>
+                            {form.accountType === 'doctor' ? (
+                                <>
+                                    <label className="admin-field">
+                                        <span>Chuyên khoa</span>
 
-                            <input
-                                type="date"
-                                value={form.dateOfBirth}
-                                onChange={(event) =>
-                                    setForm((prev) => ({
-                                        ...prev,
-                                        dateOfBirth: event.target.value,
-                                    }))
-                                }
-                            />
-                        </label>
+                                        <select
+                                            value={form.departmentId}
+                                            onChange={setField('departmentId')}
+                                            disabled={loadingDepartments}
+                                        >
+                                            <option value="">
+                                                {loadingDepartments ? 'Đang tải chuyên khoa...' : 'Chọn chuyên khoa'}
+                                            </option>
+
+                                            {departments.map((department) => (
+                                                <option key={department.id} value={String(department.id)}>
+                                                    {department.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {departmentsError && <small>{departmentsError}</small>}
+                                    </label>
+
+                                    <label className="admin-field">
+                                        <span>Số năm kinh nghiệm (không bắt buộc)</span>
+
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            value={form.yearsExperience}
+                                            onChange={setField('yearsExperience')}
+                                        />
+                                    </label>
+
+                                    <label className="admin-field admin-field-full">
+                                        <span>Giới thiệu (không bắt buộc)</span>
+
+                                        <textarea
+                                            rows={3}
+                                            value={form.bio}
+                                            maxLength={1000}
+                                            onChange={setField('bio')}
+                                        />
+                                    </label>
+                                </>
+                            ) : (
+                                <label className="admin-field admin-field-full">
+                                    <span>Ngày sinh (không bắt buộc)</span>
+
+                                    <input
+                                        type="date"
+                                        value={form.dateOfBirth}
+                                        onChange={setField('dateOfBirth')}
+                                    />
+                                </label>
+                            )}
+                        </div>
 
                         {formError && (
                             <p className="admin-alert admin-alert-error" role="alert">

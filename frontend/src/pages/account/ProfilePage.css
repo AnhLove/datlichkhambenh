@@ -6,10 +6,22 @@
     font-family: inherit;
 }
 
+.doctor-content .profile-page,
+.admin-content .profile-page {
+    min-height: auto;
+    padding: 0;
+    background: transparent;
+}
+
 .profile-container {
     width: 100%;
     max-width: 1080px;
     margin: 0 auto;
+}
+
+.doctor-content .profile-container,
+.admin-content .profile-container {
+    max-width: none;
 }
 
 /* Header Section */

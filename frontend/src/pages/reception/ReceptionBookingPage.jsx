@@ -236,6 +236,7 @@ function ReceptionBookingPage() {
     };
 
     const canSubmit = Boolean(patient) && !loadingData && !loadingSlots && !submitting;
+    const selectedDepartment = departments.find((department) => String(department.id) === String(departmentId));
 
     return (
         <main className="doctor-appointments-page">
@@ -294,19 +295,6 @@ function ReceptionBookingPage() {
                     </div>
                 ) : (
                     <>
-                        <div className="reception-patient-box">
-                            <span className="doctor-summary-icon">
-                                <UserRound size={21} />
-                            </span>
-
-                            <div>
-                                <small>Đặt lịch cho bệnh nhân</small>
-                                <strong>{patient?.fullName}</strong>
-
-                                <span>{[patient?.phone, patient?.email].filter(Boolean).join(' · ')}</span>
-                            </div>
-                        </div>
-
                         {dataError && (
                             <p className="doctor-feedback doctor-feedback-error" role="alert">
                                 <AlertCircle size={17} />
@@ -314,133 +302,184 @@ function ReceptionBookingPage() {
                             </p>
                         )}
 
-                        <form onSubmit={handleSubmit}>
-                            <div className="reception-form-grid">
-                                <label className="reception-input">
-                                    <span>
-                                        Chuyên khoa <b>*</b>
-                                    </span>
+                        <div className="reception-booking-grid">
+                            <form className="reception-booking-form" onSubmit={handleSubmit}>
+                                <div className="reception-form-grid">
+                                    <label className="reception-input">
+                                        <span>
+                                            Chuyên khoa <b>*</b>
+                                        </span>
 
-                                    <select
-                                        value={departmentId}
-                                        onChange={handleDepartmentChange}
-                                        disabled={loadingData || submitting}
-                                    >
-                                        <option value="">
-                                            {loadingData ? 'Đang tải chuyên khoa...' : 'Chọn chuyên khoa'}
-                                        </option>
-
-                                        {departments.map((department) => (
-                                            <option key={department.id} value={String(department.id)}>
-                                                {department.name}
+                                        <select
+                                            value={departmentId}
+                                            onChange={handleDepartmentChange}
+                                            disabled={loadingData || submitting}
+                                        >
+                                            <option value="">
+                                                {loadingData ? 'Đang tải chuyên khoa...' : 'Chọn chuyên khoa'}
                                             </option>
-                                        ))}
-                                    </select>
-                                </label>
 
-                                <label className="reception-input reception-input-full">
-                                    <span>
-                                        Ngày khám <b>*</b>
+                                            {departments.map((department) => (
+                                                <option key={department.id} value={String(department.id)}>
+                                                    {department.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+
+                                    <label className="reception-input">
+                                        <span>
+                                            Ngày khám <b>*</b>
+                                        </span>
+
+                                        <input
+                                            type="date"
+                                            value={appointmentDate}
+                                            min={today}
+                                            onChange={handleDateChange}
+                                            disabled={!departmentId || submitting}
+                                        />
+                                    </label>
+                                </div>
+
+                                <div className="reception-slot-block">
+                                    <span className="reception-slot-label">
+                                        Khung giờ <b>*</b>
                                     </span>
 
-                                    <input
-                                        type="date"
-                                        value={appointmentDate}
-                                        min={today}
-                                        onChange={handleDateChange}
-                                        disabled={!departmentId || submitting}
+                                    {!departmentId || !appointmentDate ? (
+                                        <p className="reception-hint">Chọn chuyên khoa và ngày khám trước.</p>
+                                    ) : loadingSlots ? (
+                                        <p className="reception-hint" role="status">
+                                            <LoaderCircle size={17} className="doctor-spin" />
+                                            Đang kiểm tra giờ trống...
+                                        </p>
+                                    ) : slots.length === 0 ? (
+                                        <p className="reception-hint">
+                                            Không còn khung giờ trống ngày này. Hãy chọn ngày khác.
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <div className="reception-slots">
+                                                {slots.map((slot) => (
+                                                    <button
+                                                        key={slot.timeSlot}
+                                                        type="button"
+                                                        className={`reception-slot ${
+                                                            timeSlot === slot.timeSlot ? 'reception-slot-selected' : ''
+                                                        }`}
+                                                        aria-pressed={timeSlot === slot.timeSlot}
+                                                        disabled={submitting}
+                                                        onClick={() => {
+                                                            setTimeSlot(slot.timeSlot);
+                                                            setFormError('');
+                                                        }}
+                                                    >
+                                                        <Clock3 size={15} />
+                                                        {slot.timeSlot}
+                                                    </button>
+                                                ))}
+                                            </div>
+
+                                            <p className="reception-hint">Khung giờ đã bắt đầu sẽ không hiển thị.</p>
+                                        </>
+                                    )}
+                                </div>
+
+                                <label className="doctor-form-field">
+                                    <span>Lý do khám</span>
+
+                                    <textarea
+                                        value={reason}
+                                        onChange={(event) => setReason(event.target.value)}
+                                        rows={3}
+                                        maxLength={500}
+                                        placeholder="Ví dụ: Khám định kỳ, đau đầu kéo dài..."
+                                        disabled={submitting}
                                     />
+
+                                    <small>{reason.length}/500 ký tự</small>
                                 </label>
-                            </div>
 
-                            <div className="reception-slot-block">
-                                <span className="reception-slot-label">
-                                    Khung giờ <b>*</b>
-                                </span>
-
-                                {!departmentId || !appointmentDate ? (
-                                    <p className="reception-hint">Chọn chuyên khoa và ngày khám trước.</p>
-                                ) : loadingSlots ? (
-                                    <p className="reception-hint" role="status">
-                                        <LoaderCircle size={17} className="doctor-spin" />
-                                        Đang kiểm tra giờ trống...
+                                {formError && (
+                                    <p className="doctor-feedback doctor-feedback-error" role="alert">
+                                        <AlertCircle size={17} />
+                                        {formError}
                                     </p>
-                                ) : slots.length === 0 ? (
-                                    <p className="reception-hint">
-                                        Không còn khung giờ trống ngày này. Hãy chọn ngày khác.
-                                    </p>
-                                ) : (
-                                    <>
-                                        <div className="reception-slots">
-                                            {slots.map((slot) => (
-                                                <button
-                                                    key={slot.timeSlot}
-                                                    type="button"
-                                                    className={`reception-slot ${
-                                                        timeSlot === slot.timeSlot ? 'reception-slot-selected' : ''
-                                                    }`}
-                                                    aria-pressed={timeSlot === slot.timeSlot}
-                                                    disabled={submitting}
-                                                    onClick={() => {
-                                                        setTimeSlot(slot.timeSlot);
-                                                        setFormError('');
-                                                    }}
-                                                >
-                                                    <Clock3 size={15} />
-                                                    {slot.timeSlot}
-                                                </button>
-                                            ))}
-                                        </div>
-
-                                        <p className="reception-hint">Khung giờ đã bắt đầu sẽ không hiển thị.</p>
-                                    </>
                                 )}
-                            </div>
 
-                            <label className="doctor-form-field">
-                                <span>Lý do khám</span>
+                                <div className="doctor-modal-actions">
+                                    <Link
+                                        to="/reception/patients"
+                                        className="doctor-secondary-button"
+                                        style={{ textDecoration: 'none' }}
+                                    >
+                                        Hủy
+                                    </Link>
 
-                                <textarea
-                                    value={reason}
-                                    onChange={(event) => setReason(event.target.value)}
-                                    rows={3}
-                                    maxLength={500}
-                                    placeholder="Ví dụ: Khám định kỳ, đau đầu kéo dài..."
-                                    disabled={submitting}
-                                />
+                                    <button type="submit" className="doctor-primary-button" disabled={!canSubmit}>
+                                        {submitting ? 'Đang đặt lịch...' : 'Tạo lịch hẹn'}
+                                    </button>
+                                </div>
+                            </form>
 
-                                <small>{reason.length}/500 ký tự</small>
-                            </label>
+                            <aside className="reception-booking-sidebar">
+                                <div className="reception-side-card">
+                                    <div className="reception-side-patient">
+                                        <span className="reception-side-avatar">
+                                            <UserRound size={18} />
+                                        </span>
+                                        <div>
+                                            <small>Bệnh nhân đặt lịch</small>
+                                            <strong>{patient?.fullName}</strong>
+                                        </div>
+                                    </div>
 
-                            {timeSlot && appointmentDate && (
-                                <p className="reception-summary">
-                                    Lịch sẽ tạo: <strong>{timeSlot}</strong> ngày{' '}
-                                    <strong>{formatDate(appointmentDate)}</strong>. Bác sĩ sẽ được phân công khi bệnh
-                                    nhân check-in.
-                                </p>
-                            )}
+                                    <dl className="reception-kv-list">
+                                        <div>
+                                            <dt>Số điện thoại</dt>
+                                            <dd className="reception-td-mono">{patient?.phone || '—'}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Email</dt>
+                                            <dd>{patient?.email || '—'}</dd>
+                                        </div>
+                                    </dl>
+                                </div>
 
-                            {formError && (
-                                <p className="doctor-feedback doctor-feedback-error" role="alert">
-                                    <AlertCircle size={17} />
-                                    {formError}
-                                </p>
-                            )}
+                                <div className="reception-side-card">
+                                    <h3 className="reception-side-title">Tóm tắt lịch hẹn</h3>
 
-                            <div className="doctor-modal-actions">
-                                <Link
-                                    to="/reception/patients"
-                                    className="doctor-secondary-button"
-                                    style={{ textDecoration: 'none' }}
-                                >
-                                    Hủy
-                                </Link>
+                                    <dl className="reception-kv-list">
+                                        <div>
+                                            <dt>Chuyên khoa</dt>
+                                            <dd>{selectedDepartment?.name || 'Chưa chọn'}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Ngày khám</dt>
+                                            <dd className="reception-td-mono">
+                                                {appointmentDate ? formatDate(appointmentDate) : 'Chưa chọn'}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt>Khung giờ</dt>
+                                            <dd className="reception-td-mono">{timeSlot || 'Chưa chọn'}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Bác sĩ</dt>
+                                            <dd>Phân công khi check-in</dd>
+                                        </div>
+                                    </dl>
 
-                                <button type="submit" className="doctor-primary-button" disabled={!canSubmit}>
-                                    {submitting ? 'Đang đặt lịch...' : 'Tạo lịch hẹn'}
-                                </button>
-                            </div>
-                        </form>
+                                    {timeSlot && appointmentDate && (
+                                        <p className="reception-summary">
+                                            Lịch sẽ tạo: <strong>{timeSlot}</strong> ngày{' '}
+                                            <strong>{formatDate(appointmentDate)}</strong>.
+                                        </p>
+                                    )}
+                                </div>
+                            </aside>
+                        </div>
                     </>
                 )}
             </section>

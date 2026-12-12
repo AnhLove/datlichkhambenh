@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Building2, CheckCircle2, Plus, RefreshCw, Search, SquarePen, Trash2, X } from 'lucide-react';
 
 import { createDepartment, deleteDepartment, getDepartments, updateDepartment } from '../../services/departmentService';
 import { unwrapList } from '../../utils/unwrap';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { AdminPageHero, AdminSparkCard } from './AdminKpiCard';
 
 import './AdminPage.css';
 
@@ -183,33 +184,38 @@ function AdminDepartmentsPage() {
 
     return (
         <section className="admin-page">
-            <div className="admin-page__heading">
-                <div>
-                    <h1>Quản lý chuyên khoa</h1>
-                    <p>Thêm, sửa hoặc xóa các chuyên khoa của bệnh viện.</p>
-                </div>
+            <AdminPageHero
+                breadcrumb="Quản lý chuyên khoa"
+                icon={Building2}
+                title="Quản lý chuyên khoa"
+                description="Thêm, sửa hoặc xóa các chuyên khoa của bệnh viện."
+                actions={
+                    <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
+                        <Plus size={16} />
+                        Thêm chuyên khoa
+                    </button>
+                }
+            />
 
-                <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
-                    <Plus size={16} />
-                    Thêm chuyên khoa
-                </button>
-            </div>
-
-            <div className="admin-toolbar">
-                <label className="admin-field admin-field-grow">
-                    <span>Tìm kiếm</span>
-                    <input
-                        type="text"
-                        value={keyword}
-                        placeholder="Tên chuyên khoa"
-                        onChange={(event) => setKeyword(event.target.value)}
-                    />
-                </label>
-
-                <button type="button" className="admin-btn" onClick={handleRefresh} disabled={loading}>
-                    <RefreshCw size={16} />
-                    Làm mới
-                </button>
+            <div className="admin-spark-grid admin-spark-grid--3">
+                <AdminSparkCard
+                    tone="blue"
+                    icon={Building2}
+                    label="Tổng chuyên khoa"
+                    value={departments.length.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="green"
+                    icon={CheckCircle2}
+                    label="Đang hiển thị"
+                    value={visibleDepartments.length.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="teal"
+                    icon={Building2}
+                    label="Có mô tả chi tiết"
+                    value={departments.filter((d) => Boolean(d.description?.trim())).length.toLocaleString('vi-VN')}
+                />
             </div>
 
             {notice && (
@@ -224,7 +230,30 @@ function AdminDepartmentsPage() {
                 </p>
             )}
 
-            <div className="admin-panel">
+            <div className="admin-filter-card">
+                <div className="admin-toolbar-search">
+                    <Search size={15} />
+                    <input
+                        type="text"
+                        aria-label="Tìm kiếm chuyên khoa"
+                        value={keyword}
+                        placeholder="Tìm theo tên chuyên khoa..."
+                        onChange={(event) => setKeyword(event.target.value)}
+                    />
+                </div>
+
+                <button
+                    type="button"
+                    className="admin-btn admin-toolbar-spacer"
+                    onClick={handleRefresh}
+                    disabled={loading}
+                >
+                    <RefreshCw size={15} />
+                    Làm mới
+                </button>
+            </div>
+
+            <div className="admin-card">
                 {loading ? (
                     <p className="admin-empty">Đang tải...</p>
                 ) : visibleDepartments.length === 0 ? (
@@ -234,6 +263,7 @@ function AdminDepartmentsPage() {
                         <table className="admin-table">
                             <thead>
                                 <tr>
+                                    <th className="admin-col-index">#</th>
                                     <th>Tên chuyên khoa</th>
                                     <th>Mô tả</th>
                                     <th className="admin-col-actions">Thao tác</th>
@@ -241,35 +271,39 @@ function AdminDepartmentsPage() {
                             </thead>
 
                             <tbody>
-                                {visibleDepartments.map((department) => (
+                                {visibleDepartments.map((department, index) => (
                                     <tr key={department.id}>
+                                        <td className="admin-col-index">{index + 1}</td>
+
                                         <td>
-                                            <strong>{department.name}</strong>
+                                            <span className="admin-tag admin-tag-teal">{department.name}</span>
                                         </td>
 
                                         <td className="admin-muted">{department.description || '—'}</td>
 
                                         <td className="admin-col-actions">
-                                            <button
-                                                type="button"
-                                                className="admin-icon-btn"
-                                                title="Sửa"
-                                                aria-label={`Sửa ${department.name}`}
-                                                onClick={() => openEdit(department)}
-                                            >
-                                                <Pencil size={16} />
-                                            </button>
+                                            <div className="admin-row-actions">
+                                                <button
+                                                    type="button"
+                                                    className="admin-icon-btn admin-icon-btn-edit"
+                                                    title="Sửa"
+                                                    aria-label={`Sửa ${department.name}`}
+                                                    onClick={() => openEdit(department)}
+                                                >
+                                                    <SquarePen size={15} strokeWidth={2} />
+                                                </button>
 
-                                            <button
-                                                type="button"
-                                                className="admin-icon-btn admin-icon-btn-danger"
-                                                title="Xóa"
-                                                aria-label={`Xóa ${department.name}`}
-                                                onClick={() => handleDelete(department)}
-                                                disabled={deletingId === department.id}
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
+                                                <button
+                                                    type="button"
+                                                    className="admin-icon-btn admin-icon-btn-danger"
+                                                    title="Xóa"
+                                                    aria-label={`Xóa ${department.name}`}
+                                                    onClick={() => handleDelete(department)}
+                                                    disabled={deletingId === department.id}
+                                                >
+                                                    <Trash2 size={15} strokeWidth={2} />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -277,6 +311,13 @@ function AdminDepartmentsPage() {
                         </table>
                     </div>
                 )}
+
+                <div className="admin-card__footer">
+                    <span>
+                        Hiển thị <strong>{visibleDepartments.length.toLocaleString('vi-VN')}</strong> /{' '}
+                        {departments.length.toLocaleString('vi-VN')} chuyên khoa
+                    </span>
+                </div>
             </div>
 
             {form && (

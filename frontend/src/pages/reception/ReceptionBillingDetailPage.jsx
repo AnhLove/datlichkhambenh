@@ -343,23 +343,26 @@ function ReceptionBillingDetailPage() {
                     </div>
                 ) : (
                     <>
-                        <div className="reception-patient-box">
-                            <span className="doctor-summary-icon">
-                                <UserRound size={21} />
-                            </span>
-                            <div>
-                                <small>Bệnh nhân</small>
-                                <strong>{appointment.patientName || 'Chưa có thông tin'}</strong>
-                                <span>
-                                    {[
-                                        appointment.patientPhone,
-                                        `Khám ${appointment.timeSlot ?? ''} ngày ${formatDate(appointment.appointmentDate)}`,
-                                        appointment.doctorName,
-                                        appointment.departmentName,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' · ')}
+                        <div className="reception-patient-strip">
+                            <div className="reception-patient-strip-main">
+                                <span className="reception-side-avatar">
+                                    <UserRound size={18} />
                                 </span>
+                                <div>
+                                    <small>Bệnh nhân</small>
+                                    <strong>{appointment.patientName || 'Chưa có thông tin'}</strong>
+                                </div>
+                            </div>
+
+                            <div className="reception-patient-strip-meta">
+                                {appointment.patientPhone && (
+                                    <span className="reception-td-mono">{appointment.patientPhone}</span>
+                                )}
+                                <span>
+                                    Khám {appointment.timeSlot ?? ''} ngày {formatDate(appointment.appointmentDate)}
+                                </span>
+                                {appointment.doctorName && <span>BS. {appointment.doctorName}</span>}
+                                {appointment.departmentName && <span>{appointment.departmentName}</span>}
                             </div>
                         </div>
 
@@ -384,235 +387,236 @@ function ReceptionBillingDetailPage() {
                             </p>
                         )}
 
-                        <h2 className="reception-section-title">Dịch vụ</h2>
+                        <div className="reception-billing-grid">
+                            <div className="reception-billing-card">
+                                <div className="reception-billing-card-head">
+                                    <h2 className="reception-section-title">Dịch vụ thực hiện</h2>
+                                    <span className="reception-count-pill">{services.length} dịch vụ</span>
+                                </div>
 
-                        {services.length === 0 ? (
-                            <p className="reception-hint">Lịch này chưa có dịch vụ nào. Thêm dịch vụ để tính tiền.</p>
-                        ) : (
-                            <div className="reception-table-wrap">
-                                <table className="reception-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Dịch vụ</th>
-                                            <th className="reception-num">Đơn giá</th>
-                                            <th className="reception-num">SL</th>
-                                            <th className="reception-num">Thành tiền</th>
-                                            <th aria-label="Thao tác" />
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {services.map((item) => (
-                                            <tr key={item.serviceId}>
-                                                <td>{item.serviceName}</td>
-                                                <td className="reception-num">{formatMoney(item.priceAtTime)}</td>
-                                                <td className="reception-num">{item.quantity}</td>
-                                                <td className="reception-num">{formatMoney(item.totalPrice)}</td>
-                                                <td className="reception-num">
-                                                    <button
-                                                        type="button"
-                                                        className="reception-icon-button"
-                                                        onClick={() => handleRemoveService(item)}
-                                                        disabled={busy || !canEditServices}
-                                                        aria-label={`Xóa ${item.serviceName}`}
-                                                        title={
-                                                            isLocked
-                                                                ? 'Đã tạo khoản thu, không thể xóa'
-                                                                : statusCode !== 3
-                                                                  ? 'Chỉ được xóa dịch vụ khi lịch đã check-in'
-                                                                  : 'Xóa dịch vụ'
-                                                        }
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                    <tfoot>
-                                        <tr>
-                                            <td colSpan={3}>
-                                                <strong>Tổng cộng</strong>
-                                            </td>
-                                            <td className="reception-num">
-                                                <strong>{formatMoney(total)}</strong>
-                                            </td>
-                                            <td />
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                        )}
-
-                        {canEditServices && (
-                            <form className="reception-add-service" onSubmit={handleAddService}>
-                                {catalogError && (
-                                    <p className="doctor-feedback doctor-feedback-error" role="alert">
-                                        <AlertCircle size={17} />
-                                        {catalogError}
+                                {services.length === 0 ? (
+                                    <p className="reception-empty-box">
+                                        Lịch này chưa có dịch vụ nào. Thêm dịch vụ ở bên dưới để tính tiền.
                                     </p>
+                                ) : (
+                                    <div className="reception-data-table-wrap">
+                                        <table className="reception-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Dịch vụ</th>
+                                                    <th className="reception-num">Đơn giá</th>
+                                                    <th className="reception-num">SL</th>
+                                                    <th className="reception-num">Thành tiền</th>
+                                                    <th aria-label="Thao tác" />
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {services.map((item) => (
+                                                    <tr key={item.serviceId}>
+                                                        <td>{item.serviceName}</td>
+                                                        <td className="reception-num reception-td-mono">
+                                                            {formatMoney(item.priceAtTime)}
+                                                        </td>
+                                                        <td className="reception-num reception-td-mono">
+                                                            {item.quantity}
+                                                        </td>
+                                                        <td className="reception-num reception-td-mono">
+                                                            {formatMoney(item.totalPrice)}
+                                                        </td>
+                                                        <td className="reception-num">
+                                                            <button
+                                                                type="button"
+                                                                className="reception-icon-button"
+                                                                onClick={() => handleRemoveService(item)}
+                                                                disabled={busy || !canEditServices}
+                                                                aria-label={`Xóa ${item.serviceName}`}
+                                                                title={
+                                                                    isLocked
+                                                                        ? 'Đã tạo khoản thu, không thể xóa'
+                                                                        : statusCode !== 3
+                                                                          ? 'Chỉ được xóa dịch vụ khi lịch đã check-in'
+                                                                          : 'Xóa dịch vụ'
+                                                                }
+                                                            >
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                            <tfoot>
+                                                <tr>
+                                                    <td colSpan={3}>
+                                                        <strong>Tổng cộng</strong>
+                                                    </td>
+                                                    <td className="reception-num reception-td-mono">
+                                                        <strong>{formatMoney(total)}</strong>
+                                                    </td>
+                                                    <td />
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
                                 )}
 
-                                {!catalogHasIds && (
-                                    <p className="doctor-feedback doctor-feedback-error" role="alert">
-                                        <AlertCircle size={17} />
-                                        Dữ liệu dịch vụ thiếu mã định danh (id), chưa thể thêm dịch vụ vào lịch.
-                                    </p>
-                                )}
+                                {canEditServices && (
+                                    <form className="reception-add-service" onSubmit={handleAddService}>
+                                        {catalogError && (
+                                            <p className="doctor-feedback doctor-feedback-error" role="alert">
+                                                <AlertCircle size={17} />
+                                                {catalogError}
+                                            </p>
+                                        )}
 
-                                <div className="reception-add-service-row">
-                                    <label className="reception-input reception-add-service-select">
-                                        <span>Thêm dịch vụ</span>
-                                        <select
-                                            value={selectedServiceId}
-                                            onChange={(event) => setSelectedServiceId(event.target.value)}
-                                            disabled={busy || options.length === 0}
-                                        >
-                                            <option value="">
-                                                {options.length === 0 ? 'Không còn dịch vụ để thêm' : 'Chọn dịch vụ'}
-                                            </option>
-                                            {options.map((service) => (
-                                                <option
-                                                    key={getServiceId(service)}
-                                                    value={String(getServiceId(service))}
+                                        {!catalogHasIds && (
+                                            <p className="doctor-feedback doctor-feedback-error" role="alert">
+                                                <AlertCircle size={17} />
+                                                Dữ liệu dịch vụ thiếu mã định danh (id), chưa thể thêm dịch vụ vào lịch.
+                                            </p>
+                                        )}
+
+                                        <div className="reception-add-service-row">
+                                            <label className="reception-input reception-add-service-select">
+                                                <span>Thêm dịch vụ</span>
+                                                <select
+                                                    value={selectedServiceId}
+                                                    onChange={(event) => setSelectedServiceId(event.target.value)}
+                                                    disabled={busy || options.length === 0}
                                                 >
-                                                    {service.name} — {formatMoney(service.price)}
-                                                    {showAllServices ? ` (${service.departmentName})` : ''}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
+                                                    <option value="">
+                                                        {options.length === 0 ? 'Không còn dịch vụ để thêm' : 'Chọn dịch vụ'}
+                                                    </option>
+                                                    {options.map((service) => (
+                                                        <option
+                                                            key={getServiceId(service)}
+                                                            value={String(getServiceId(service))}
+                                                        >
+                                                            {service.name} — {formatMoney(service.price)}
+                                                            {showAllServices ? ` (${service.departmentName})` : ''}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </label>
 
-                                    <label className="reception-input reception-add-service-qty">
-                                        <span>Số lượng</span>
-                                        <input
-                                            type="number"
-                                            min={1}
-                                            max={MAX_QUANTITY}
-                                            value={quantity}
-                                            onChange={(event) => setQuantity(event.target.value)}
-                                            disabled={busy}
-                                        />
-                                    </label>
+                                            <label className="reception-input reception-add-service-qty">
+                                                <span>Số lượng</span>
+                                                <input
+                                                    type="number"
+                                                    min={1}
+                                                    max={MAX_QUANTITY}
+                                                    value={quantity}
+                                                    onChange={(event) => setQuantity(event.target.value)}
+                                                    disabled={busy}
+                                                />
+                                            </label>
 
-                                    <button
-                                        type="submit"
-                                        className="doctor-primary-button"
-                                        disabled={busy || !selectedServiceId}
-                                    >
-                                        <Plus size={16} />
-                                        Thêm
-                                    </button>
-                                </div>
+                                            <button
+                                                type="submit"
+                                                className="doctor-primary-button reception-add-btn"
+                                                disabled={busy || !selectedServiceId}
+                                            >
+                                                <Plus size={16} />
+                                                Thêm
+                                            </button>
+                                        </div>
 
-                                <label className="reception-check">
-                                    <input
-                                        type="checkbox"
-                                        checked={showAllServices}
-                                        onChange={(event) => {
-                                            setShowAllServices(event.target.checked);
-                                            setSelectedServiceId('');
-                                        }}
-                                    />
-                                    <span>Hiện dịch vụ của tất cả chuyên khoa</span>
-                                </label>
-                            </form>
-                        )}
-
-                        <h2 className="reception-section-title">Thanh toán</h2>
-
-                        {!payment ? (
-                            <div className="reception-payment-box">
-                                <p>
-                                    Chưa có khoản thu. Tổng tạm tính: <strong>{formatMoney(total)}</strong>
-                                </p>
-
-                                <div className="reception-add-service-row">
-                                    <label className="reception-input reception-add-service-select">
-                                        <span>Phương thức thanh toán</span>
-                                        <select
-                                            value={method}
-                                            onChange={(event) => setMethod(event.target.value)}
-                                            disabled={busy}
-                                        >
-                                            {COUNTER_METHODS.map((item) => (
-                                                <option key={item.value} value={String(item.value)}>
-                                                    {item.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-
-                                    <button
-                                        type="button"
-                                        className="doctor-primary-button"
-                                        onClick={handleCreatePayment}
-                                        disabled={busy || !isBillable || services.length === 0}
-                                    >
-                                        <Receipt size={16} />
-                                        Tạo khoản thu
-                                    </button>
-                                </div>
-
-                                {services.length === 0 && (
-                                    <p className="reception-hint">
-                                        Cần thêm ít nhất một dịch vụ trước khi tạo khoản thu.
-                                    </p>
+                                        <label className="reception-check">
+                                            <input
+                                                type="checkbox"
+                                                checked={showAllServices}
+                                                onChange={(event) => {
+                                                    setShowAllServices(event.target.checked);
+                                                    setSelectedServiceId('');
+                                                }}
+                                            />
+                                            <span>Hiện dịch vụ của tất cả chuyên khoa</span>
+                                        </label>
+                                    </form>
                                 )}
                             </div>
-                        ) : (
-                            <div className="reception-payment-box">
-                                <div className="doctor-appointment-details">
-                                    <div>
-                                        <Receipt size={18} />
-                                        <span>
-                                            <small>Số tiền</small>
-                                            <strong>{formatMoney(payment.amount)}</strong>
+
+                            <div className="reception-billing-card reception-payment-box">
+                                <div className="reception-billing-card-head">
+                                    <h2 className="reception-section-title">Thanh toán</h2>
+                                    {paymentBadge && (
+                                        <span className={`doctor-status doctor-status-${paymentBadge.className}`}>
+                                            {paymentBadge.label}
                                         </span>
-                                    </div>
-                                    <div>
-                                        <Stethoscope size={18} />
-                                        <span>
-                                            <small>Phương thức</small>
-                                            <strong>{METHOD_LABEL[Number(payment.method)] ?? '—'}</strong>
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <CheckCircle2 size={18} />
-                                        <span>
-                                            <small>Trạng thái</small>
-                                            <strong>
-                                                <span
-                                                    className={`doctor-status doctor-status-${paymentBadge?.className ?? 'unknown'}`}
-                                                >
-                                                    {paymentBadge?.label ?? 'Không xác định'}
-                                                </span>
-                                            </strong>
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <Clock3 size={18} />
-                                        <span>
-                                            <small>Thanh toán lúc</small>
-                                            <strong>{formatDateTime(payment.paidAt)}</strong>
-                                        </span>
-                                    </div>
+                                    )}
                                 </div>
 
-                                {paymentStatus === 1 && (
-                                    <div className="doctor-appointment-actions reception-actions">
+                                <div className="reception-billing-total">
+                                    <span>{payment ? 'Số tiền thanh toán' : 'Tổng tạm tính'}</span>
+                                    <strong className="reception-td-mono">
+                                        {formatMoney(payment ? payment.amount : total)}
+                                    </strong>
+                                </div>
+
+                                {!payment ? (
+                                    <div className="reception-payment-form">
+                                        <label className="reception-input">
+                                            <span>Phương thức thanh toán</span>
+                                            <select
+                                                value={method}
+                                                onChange={(event) => setMethod(event.target.value)}
+                                                disabled={busy}
+                                            >
+                                                {COUNTER_METHODS.map((item) => (
+                                                    <option key={item.value} value={String(item.value)}>
+                                                        {item.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+
                                         <button
                                             type="button"
-                                            className="doctor-primary-button"
-                                            onClick={handleConfirmPayment}
-                                            disabled={busy}
+                                            className="doctor-primary-button reception-full-btn"
+                                            onClick={handleCreatePayment}
+                                            disabled={busy || !isBillable || services.length === 0}
                                         >
-                                            <CheckCircle2 size={16} />
-                                            {busy ? 'Đang xử lý...' : 'Xác nhận đã thu tiền'}
+                                            <Receipt size={16} />
+                                            Tạo khoản thu
                                         </button>
+
+                                        {services.length === 0 && (
+                                            <p className="reception-hint">
+                                                Cần thêm ít nhất một dịch vụ trước khi tạo khoản thu.
+                                            </p>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="reception-payment-details">
+                                        <dl className="reception-kv-list">
+                                            <div>
+                                                <dt>
+                                                    <Stethoscope size={15} /> Phương thức
+                                                </dt>
+                                                <dd>{METHOD_LABEL[Number(payment.method)] ?? '—'}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>
+                                                    <Clock3 size={15} /> Thanh toán lúc
+                                                </dt>
+                                                <dd className="reception-td-mono">{formatDateTime(payment.paidAt)}</dd>
+                                            </div>
+                                        </dl>
+
+                                        {paymentStatus === 1 && (
+                                            <button
+                                                type="button"
+                                                className="doctor-primary-button reception-full-btn"
+                                                onClick={handleConfirmPayment}
+                                                disabled={busy}
+                                            >
+                                                <CheckCircle2 size={16} />
+                                                {busy ? 'Đang xử lý...' : 'Xác nhận đã thu tiền'}
+                                            </button>
+                                        )}
                                     </div>
                                 )}
                             </div>
-                        )}
+                        </div>
                     </>
                 )}
             </section>

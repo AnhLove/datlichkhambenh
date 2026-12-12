@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Building2, ClipboardList, Plus, RefreshCw, Search, SquarePen, Trash2, Wallet, X } from 'lucide-react';
 
 import { getDepartments } from '../../services/departmentService';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -10,6 +10,7 @@ import {
     updateMedicalService,
 } from '../../services/medicalService';
 import { unwrapList } from '../../utils/unwrap';
+import { AdminPageHero, AdminSparkCard } from './AdminKpiCard';
 
 import './AdminPage.css';
 
@@ -51,6 +52,7 @@ function AdminMedicalServicesPage() {
     const [loadError, setLoadError] = useState('');
     const [notice, setNotice] = useState('');
     const [keyword, setKeyword] = useState('');
+    const [departmentFilter, setDepartmentFilter] = useState('all');
     const [deletingId, setDeletingId] = useState(null);
     const [form, setForm] = useState(null);
     const [formError, setFormError] = useState('');
@@ -208,39 +210,53 @@ function AdminMedicalServicesPage() {
 
     const normalizedKeyword = keyword.trim().toLowerCase();
 
-    const visibleServices = services.filter((service) =>
-        (service.name || '').toLowerCase().includes(normalizedKeyword)
-    );
+    const visibleServices = services.filter((service) => {
+        if (departmentFilter !== 'all' && getDepartmentName(service) !== departmentFilter) {
+            return false;
+        }
+
+        return (service.name || '').toLowerCase().includes(normalizedKeyword);
+    });
+
+    const avgPrice =
+        services.length > 0
+            ? Math.round(services.reduce((sum, item) => sum + Number(item.price || 0), 0) / services.length)
+            : 0;
 
     return (
         <section className="admin-page">
-            <div className="admin-page__heading">
-                <div>
-                    <h1>Quản lý dịch vụ y tế</h1>
-                    <p>Danh mục dịch vụ và giá dùng khi lễ tân thanh toán cho bệnh nhân.</p>
-                </div>
+            <AdminPageHero
+                breadcrumb="Quản lý dịch vụ y tế"
+                icon={ClipboardList}
+                title="Quản lý dịch vụ y tế"
+                description="Danh mục dịch vụ và giá dùng khi lễ tân thanh toán cho bệnh nhân."
+                actions={
+                    <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
+                        <Plus size={16} />
+                        Thêm dịch vụ
+                    </button>
+                }
+            />
 
-                <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
-                    <Plus size={16} />
-                    Thêm dịch vụ
-                </button>
-            </div>
-
-            <div className="admin-toolbar">
-                <label className="admin-field admin-field-grow">
-                    <span>Tìm kiếm</span>
-                    <input
-                        type="text"
-                        value={keyword}
-                        placeholder="Tên dịch vụ"
-                        onChange={(event) => setKeyword(event.target.value)}
-                    />
-                </label>
-
-                <button type="button" className="admin-btn" onClick={handleRefresh} disabled={loading}>
-                    <RefreshCw size={16} />
-                    Làm mới
-                </button>
+            <div className="admin-spark-grid admin-spark-grid--3">
+                <AdminSparkCard
+                    tone="blue"
+                    icon={ClipboardList}
+                    label="Tổng dịch vụ y tế"
+                    value={services.length.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="teal"
+                    icon={Building2}
+                    label="Chuyên khoa áp dụng"
+                    value={departments.length.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="green"
+                    icon={Wallet}
+                    label="Giá trung bình"
+                    value={formatMoney(avgPrice)}
+                />
             </div>
 
             {notice && (
@@ -255,7 +271,44 @@ function AdminMedicalServicesPage() {
                 </p>
             )}
 
-            <div className="admin-panel">
+            <div className="admin-filter-card">
+                <div className="admin-toolbar-search">
+                    <Search size={15} />
+                    <input
+                        type="text"
+                        aria-label="Tìm kiếm dịch vụ y tế"
+                        value={keyword}
+                        placeholder="Tìm theo tên dịch vụ..."
+                        onChange={(event) => setKeyword(event.target.value)}
+                    />
+                </div>
+
+                <select
+                    className="admin-toolbar-select"
+                    aria-label="Lọc chuyên khoa"
+                    value={departmentFilter}
+                    onChange={(event) => setDepartmentFilter(event.target.value)}
+                >
+                    <option value="all">Tất cả chuyên khoa</option>
+                    {departments.map((department) => (
+                        <option key={department.id} value={department.name}>
+                            {department.name}
+                        </option>
+                    ))}
+                </select>
+
+                <button
+                    type="button"
+                    className="admin-btn admin-toolbar-spacer"
+                    onClick={handleRefresh}
+                    disabled={loading}
+                >
+                    <RefreshCw size={15} />
+                    Làm mới
+                </button>
+            </div>
+
+            <div className="admin-card">
                 {loading ? (
                     <p className="admin-empty">Đang tải...</p>
                 ) : visibleServices.length === 0 ? (
@@ -265,48 +318,57 @@ function AdminMedicalServicesPage() {
                         <table className="admin-table">
                             <thead>
                                 <tr>
+                                    <th className="admin-col-index">#</th>
                                     <th>Tên dịch vụ</th>
                                     <th>Khoa</th>
-                                    <th>Giá</th>
+                                    <th className="admin-num">Giá</th>
                                     <th>Mô tả</th>
                                     <th className="admin-col-actions">Thao tác</th>
                                 </tr>
                             </thead>
 
                             <tbody>
-                                {visibleServices.map((service) => (
+                                {visibleServices.map((service, index) => (
                                     <tr key={service.id}>
+                                        <td className="admin-col-index">{index + 1}</td>
+
                                         <td>
                                             <strong>{service.name}</strong>
                                         </td>
 
-                                        <td>{getDepartmentName(service)}</td>
+                                        <td>
+                                            <span className="admin-tag admin-tag-teal">{getDepartmentName(service)}</span>
+                                        </td>
 
-                                        <td>{formatMoney(service.price)}</td>
+                                        <td className="admin-num">
+                                            <strong>{formatMoney(service.price)}</strong>
+                                        </td>
 
                                         <td className="admin-muted">{service.description || '—'}</td>
 
                                         <td className="admin-col-actions">
-                                            <button
-                                                type="button"
-                                                className="admin-icon-btn"
-                                                title="Sửa"
-                                                aria-label={`Sửa ${service.name}`}
-                                                onClick={() => openEdit(service)}
-                                            >
-                                                <Pencil size={16} />
-                                            </button>
+                                            <div className="admin-row-actions">
+                                                <button
+                                                    type="button"
+                                                    className="admin-icon-btn admin-icon-btn-edit"
+                                                    title="Sửa"
+                                                    aria-label={`Sửa ${service.name}`}
+                                                    onClick={() => openEdit(service)}
+                                                >
+                                                    <SquarePen size={15} strokeWidth={2} />
+                                                </button>
 
-                                            <button
-                                                type="button"
-                                                className="admin-icon-btn admin-icon-btn-danger"
-                                                title="Xóa"
-                                                aria-label={`Xóa ${service.name}`}
-                                                onClick={() => handleDelete(service)}
-                                                disabled={deletingId === service.id}
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
+                                                <button
+                                                    type="button"
+                                                    className="admin-icon-btn admin-icon-btn-danger"
+                                                    title="Xóa"
+                                                    aria-label={`Xóa ${service.name}`}
+                                                    onClick={() => handleDelete(service)}
+                                                    disabled={deletingId === service.id}
+                                                >
+                                                    <Trash2 size={15} strokeWidth={2} />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -314,12 +376,19 @@ function AdminMedicalServicesPage() {
                         </table>
                     </div>
                 )}
+
+                <div className="admin-card__footer">
+                    <span>
+                        Hiển thị <strong>{visibleServices.length.toLocaleString('vi-VN')}</strong> /{' '}
+                        {services.length.toLocaleString('vi-VN')} dịch vụ
+                    </span>
+                </div>
             </div>
 
             {form && (
                 <div className="admin-modal-backdrop" onMouseDown={() => !saving && setForm(null)}>
                     <form
-                        className="admin-modal"
+                        className="admin-modal admin-modal-wide"
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="service-modal-title"
@@ -340,76 +409,78 @@ function AdminMedicalServicesPage() {
                             </button>
                         </div>
 
-                        <label className="admin-field">
-                            <span>Khoa</span>
+                        <div className="admin-modal-grid">
+                            <label className="admin-field">
+                                <span>Khoa</span>
 
-                            <select
-                                value={form.departmentId}
-                                onChange={(event) =>
-                                    setForm((prev) => ({
-                                        ...prev,
-                                        departmentId: event.target.value,
-                                    }))
-                                }
-                            >
-                                <option value="">Chọn khoa</option>
+                                <select
+                                    value={form.departmentId}
+                                    onChange={(event) =>
+                                        setForm((prev) => ({
+                                            ...prev,
+                                            departmentId: event.target.value,
+                                        }))
+                                    }
+                                >
+                                    <option value="">Chọn khoa</option>
 
-                                {departments.map((department) => (
-                                    <option key={department.id} value={String(department.id)}>
-                                        {department.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                                    {departments.map((department) => (
+                                        <option key={department.id} value={String(department.id)}>
+                                            {department.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
 
-                        <label className="admin-field">
-                            <span>Tên dịch vụ</span>
+                            <label className="admin-field">
+                                <span>Giá (₫)</span>
 
-                            <input
-                                type="text"
-                                value={form.name}
-                                maxLength={150}
-                                autoFocus
-                                onChange={(event) =>
-                                    setForm((prev) => ({
-                                        ...prev,
-                                        name: event.target.value,
-                                    }))
-                                }
-                            />
-                        </label>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    value={form.price}
+                                    onChange={(event) =>
+                                        setForm((prev) => ({
+                                            ...prev,
+                                            price: event.target.value,
+                                        }))
+                                    }
+                                />
+                            </label>
 
-                        <label className="admin-field">
-                            <span>Giá (₫)</span>
+                            <label className="admin-field admin-field-full">
+                                <span>Tên dịch vụ</span>
 
-                            <input
-                                type="number"
-                                min={0}
-                                value={form.price}
-                                onChange={(event) =>
-                                    setForm((prev) => ({
-                                        ...prev,
-                                        price: event.target.value,
-                                    }))
-                                }
-                            />
-                        </label>
+                                <input
+                                    type="text"
+                                    value={form.name}
+                                    maxLength={150}
+                                    autoFocus
+                                    onChange={(event) =>
+                                        setForm((prev) => ({
+                                            ...prev,
+                                            name: event.target.value,
+                                        }))
+                                    }
+                                />
+                            </label>
 
-                        <label className="admin-field">
-                            <span>Mô tả</span>
+                            <label className="admin-field admin-field-full">
+                                <span>Mô tả</span>
 
-                            <textarea
-                                rows={3}
-                                value={form.description}
-                                maxLength={500}
-                                onChange={(event) =>
-                                    setForm((prev) => ({
-                                        ...prev,
-                                        description: event.target.value,
-                                    }))
-                                }
-                            />
-                        </label>
+                                <textarea
+                                    rows={3}
+                                    value={form.description}
+                                    maxLength={500}
+                                    onChange={(event) =>
+                                        setForm((prev) => ({
+                                            ...prev,
+                                            description: event.target.value,
+                                        }))
+                                    }
+                                />
+                            </label>
+                        </div>
 
                         {formError && (
                             <p className="admin-alert admin-alert-error" role="alert">

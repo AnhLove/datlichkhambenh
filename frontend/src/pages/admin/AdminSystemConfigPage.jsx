@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Plus, Settings, Sliders, SquarePen, Trash2, X } from 'lucide-react';
 
 import {
     createSystemConfig,
@@ -9,6 +9,7 @@ import {
 } from '../../services/systemConfigService';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { unwrapList } from '../../utils/unwrap';
+import { AdminPageHero, AdminSparkCard } from './AdminKpiCard';
 
 import './AdminPage.css';
 
@@ -266,21 +267,45 @@ function AdminSystemConfigPage() {
     };
 
     const rows = buildRows(configs);
+    const defaultCount = rows.filter((row) => row.isDefault).length;
+    const configuredCount = rows.length - defaultCount;
 
     const formMeta = form ? KNOWN_KEYS[form.configKey.trim()] : null;
 
     return (
         <section className="admin-page">
-            <div className="admin-page__heading">
-                <div>
-                    <h1>Cấu hình hệ thống</h1>
-                    <p>Quy định hủy lịch, giới hạn đặt lịch và thông tin giờ làm việc.</p>
-                </div>
+            <AdminPageHero
+                breadcrumb="Cấu hình hệ thống"
+                icon={Settings}
+                title="Cấu hình hệ thống"
+                description="Quy định hủy lịch, giới hạn đặt lịch và thông tin giờ làm việc."
+                actions={
+                    <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
+                        <Plus size={16} />
+                        Thêm cấu hình
+                    </button>
+                }
+            />
 
-                <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
-                    <Plus size={16} />
-                    Thêm cấu hình
-                </button>
+            <div className="admin-spark-grid admin-spark-grid--3">
+                <AdminSparkCard
+                    tone="blue"
+                    icon={Settings}
+                    label="Tổng tham số cấu hình"
+                    value={rows.length.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="green"
+                    icon={CheckCircle2}
+                    label="Đã thiết lập tùy chỉnh"
+                    value={configuredCount.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="amber"
+                    icon={Sliders}
+                    label="Đang dùng mặc định"
+                    value={defaultCount.toLocaleString('vi-VN')}
+                />
             </div>
 
             {notice && (
@@ -295,7 +320,7 @@ function AdminSystemConfigPage() {
                 </p>
             )}
 
-            <div className="admin-panel">
+            <div className="admin-card">
                 {loading ? (
                     <p className="admin-empty">Đang tải...</p>
                 ) : (
@@ -303,23 +328,31 @@ function AdminSystemConfigPage() {
                         <table className="admin-table">
                             <thead>
                                 <tr>
+                                    <th className="admin-col-index">#</th>
                                     <th>Cấu hình</th>
                                     <th>Giá trị</th>
+                                    <th>Trạng thái</th>
                                     <th>Mô tả</th>
                                     <th className="admin-col-actions">Thao tác</th>
                                 </tr>
                             </thead>
 
                             <tbody>
-                                {rows.map((row) => {
+                                {rows.map((row, index) => {
                                     const meta = KNOWN_KEYS[row.configKey];
 
                                     return (
                                         <tr key={row.configKey}>
+                                            <td className="admin-col-index">{index + 1}</td>
+
                                             <td>
                                                 <strong>{meta?.label || row.configKey}</strong>
 
-                                                {meta && <code className="admin-code">{row.configKey}</code>}
+                                                {meta && (
+                                                    <div style={{ marginTop: 4 }}>
+                                                        <span className="admin-id-pill">{row.configKey}</span>
+                                                    </div>
+                                                )}
                                             </td>
 
                                             <td>
@@ -327,34 +360,44 @@ function AdminSystemConfigPage() {
                                                     {row.configValue || '—'}
                                                     {meta?.unit ? ` ${meta.unit}` : ''}
                                                 </span>
+                                            </td>
 
-                                                {row.isDefault && <span className="admin-tag">Mặc định</span>}
+                                            <td>
+                                                <span
+                                                    className={`admin-tag ${
+                                                        row.isDefault ? '' : 'admin-tag-success'
+                                                    }`}
+                                                >
+                                                    {row.isDefault ? 'Mặc định' : 'Đã thiết lập'}
+                                                </span>
                                             </td>
 
                                             <td className="admin-muted">{row.description || '—'}</td>
 
                                             <td className="admin-col-actions">
-                                                <button
-                                                    type="button"
-                                                    className="admin-icon-btn"
-                                                    title={row.isDefault ? 'Thiết lập' : 'Sửa'}
-                                                    aria-label={`${row.isDefault ? 'Thiết lập' : 'Sửa'} ${row.configKey}`}
-                                                    onClick={() => openEdit(row)}
-                                                >
-                                                    <Pencil size={16} />
-                                                </button>
-
-                                                {!row.isDefault && (
+                                                <div className="admin-row-actions">
                                                     <button
                                                         type="button"
-                                                        className="admin-icon-btn admin-icon-btn-danger"
-                                                        title="Xóa"
-                                                        aria-label={`Xóa ${row.configKey}`}
-                                                        onClick={() => handleDelete(row)}
+                                                        className="admin-icon-btn admin-icon-btn-edit"
+                                                        title={row.isDefault ? 'Thiết lập' : 'Sửa'}
+                                                        aria-label={`${row.isDefault ? 'Thiết lập' : 'Sửa'} ${row.configKey}`}
+                                                        onClick={() => openEdit(row)}
                                                     >
-                                                        <Trash2 size={16} />
+                                                        <SquarePen size={15} strokeWidth={2} />
                                                     </button>
-                                                )}
+
+                                                    {!row.isDefault && (
+                                                        <button
+                                                            type="button"
+                                                            className="admin-icon-btn admin-icon-btn-danger"
+                                                            title="Xóa"
+                                                            aria-label={`Xóa ${row.configKey}`}
+                                                            onClick={() => handleDelete(row)}
+                                                        >
+                                                            <Trash2 size={15} strokeWidth={2} />
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     );
@@ -363,6 +406,13 @@ function AdminSystemConfigPage() {
                         </table>
                     </div>
                 )}
+
+                <div className="admin-card__footer">
+                    <span>
+                        {rows.length.toLocaleString('vi-VN')} tham số ({configuredCount} đã thiết lập · {defaultCount}{' '}
+                        mặc định)
+                    </span>
+                </div>
             </div>
 
             {form && (

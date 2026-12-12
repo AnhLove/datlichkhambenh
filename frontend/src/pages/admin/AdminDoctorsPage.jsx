@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Award, Building2, Plus, RefreshCw, Search, SquarePen, Stethoscope, Trash2, X } from 'lucide-react';
 
 import { getDepartments } from '../../services/departmentService';
 import { createDoctor, deleteDoctor, searchDoctors, updateDoctor } from '../../services/doctorService';
 import { getUserByUuid } from '../../services/userService';
 import { unwrapData, unwrapList } from '../../utils/unwrap';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { AdminPageHero, AdminSparkCard } from './AdminKpiCard';
+import { getAvatarToneClass, getTwoLetterInitials } from './adminAvatarUtils';
 
 import './AdminPage.css';
 
@@ -262,48 +264,42 @@ function AdminDoctorsPage() {
         return (doctor.fullName || '').toLowerCase().includes(normalizedKeyword);
     });
 
+    const activeDeptCount = new Set(doctors.map((item) => item.departmentName).filter(Boolean)).size;
+
     return (
         <section className="admin-page">
-            <div className="admin-page__heading">
-                <div>
-                    <h1>Quản lý bác sĩ</h1>
-                    <p>Tạo tài khoản bác sĩ và cập nhật chuyên khoa, kinh nghiệm, giới thiệu.</p>
-                </div>
+            <AdminPageHero
+                breadcrumb="Quản lý bác sĩ"
+                icon={Stethoscope}
+                title="Quản lý bác sĩ"
+                description="Tạo tài khoản bác sĩ và cập nhật chuyên khoa, kinh nghiệm, giới thiệu."
+                actions={
+                    <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
+                        <Plus size={16} />
+                        Thêm bác sĩ
+                    </button>
+                }
+            />
 
-                <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
-                    <Plus size={16} />
-                    Thêm bác sĩ
-                </button>
-            </div>
-
-            <div className="admin-toolbar">
-                <label className="admin-field admin-field-grow">
-                    <span>Tìm kiếm</span>
-                    <input
-                        type="text"
-                        value={keyword}
-                        placeholder="Họ tên bác sĩ"
-                        onChange={(event) => setKeyword(event.target.value)}
-                    />
-                </label>
-
-                <label className="admin-field">
-                    <span>Chuyên khoa</span>
-                    <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
-                        <option value="all">Tất cả</option>
-
-                        {departments.map((department) => (
-                            <option key={department.id} value={department.name}>
-                                {department.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-
-                <button type="button" className="admin-btn" onClick={handleRefresh} disabled={loading}>
-                    <RefreshCw size={16} />
-                    Làm mới
-                </button>
+            <div className="admin-spark-grid admin-spark-grid--3">
+                <AdminSparkCard
+                    tone="blue"
+                    icon={Stethoscope}
+                    label="Tổng số bác sĩ"
+                    value={doctors.length.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="green"
+                    icon={Building2}
+                    label="Chuyên khoa có bác sĩ"
+                    value={`${activeDeptCount}/${departments.length}`}
+                />
+                <AdminSparkCard
+                    tone="amber"
+                    icon={Award}
+                    label="Kết quả hiển thị"
+                    value={visibleDoctors.length.toLocaleString('vi-VN')}
+                />
             </div>
 
             {notice && (
@@ -318,7 +314,45 @@ function AdminDoctorsPage() {
                 </p>
             )}
 
-            <div className="admin-panel">
+            <div className="admin-filter-card">
+                <div className="admin-toolbar-search">
+                    <Search size={15} />
+                    <input
+                        type="text"
+                        aria-label="Tìm kiếm bác sĩ"
+                        value={keyword}
+                        placeholder="Tìm theo họ tên bác sĩ..."
+                        onChange={(event) => setKeyword(event.target.value)}
+                    />
+                </div>
+
+                <select
+                    className="admin-toolbar-select"
+                    aria-label="Lọc chuyên khoa"
+                    value={departmentFilter}
+                    onChange={(event) => setDepartmentFilter(event.target.value)}
+                >
+                    <option value="all">Tất cả chuyên khoa</option>
+
+                    {departments.map((department) => (
+                        <option key={department.id} value={department.name}>
+                            {department.name}
+                        </option>
+                    ))}
+                </select>
+
+                <button
+                    type="button"
+                    className="admin-btn admin-toolbar-spacer"
+                    onClick={handleRefresh}
+                    disabled={loading}
+                >
+                    <RefreshCw size={15} />
+                    Làm mới
+                </button>
+            </div>
+
+            <div className="admin-card">
                 {loading ? (
                     <p className="admin-empty">Đang tải...</p>
                 ) : visibleDoctors.length === 0 ? (
@@ -328,6 +362,7 @@ function AdminDoctorsPage() {
                         <table className="admin-table">
                             <thead>
                                 <tr>
+                                    <th className="admin-col-index">#</th>
                                     <th>Bác sĩ</th>
                                     <th>Chuyên khoa</th>
                                     <th>Kinh nghiệm</th>
@@ -336,39 +371,60 @@ function AdminDoctorsPage() {
                             </thead>
 
                             <tbody>
-                                {visibleDoctors.map((doctor) => (
+                                {visibleDoctors.map((doctor, index) => (
                                     <tr key={doctor.uuid}>
+                                        <td className="admin-col-index">{index + 1}</td>
+
                                         <td>
-                                            <strong>{doctor.fullName}</strong>
+                                            <div className="admin-identity">
+                                                <span
+                                                    className={`admin-avatar-mini ${getAvatarToneClass(doctor.fullName)}`}
+                                                    aria-hidden="true"
+                                                >
+                                                    {getTwoLetterInitials(doctor.fullName)}
+                                                </span>
+                                                <div className="admin-identity-text">
+                                                    <strong>{doctor.fullName}</strong>
+                                                    {doctor.bio && (
+                                                        <span className="admin-subtext-clamp">{doctor.bio}</span>
+                                                    )}
+                                                </div>
+                                            </div>
                                         </td>
 
-                                        <td>{doctor.departmentName || '—'}</td>
-
                                         <td>
+                                            <span className="admin-tag admin-tag-teal">
+                                                {doctor.departmentName || '—'}
+                                            </span>
+                                        </td>
+
+                                        <td className="admin-mono">
                                             {doctor.yearsExperience == null ? '—' : `${doctor.yearsExperience} năm`}
                                         </td>
 
                                         <td className="admin-col-actions">
-                                            <button
-                                                type="button"
-                                                className="admin-icon-btn"
-                                                title="Sửa"
-                                                aria-label={`Sửa ${doctor.fullName}`}
-                                                onClick={() => openEdit(doctor)}
-                                            >
-                                                <Pencil size={16} />
-                                            </button>
+                                            <div className="admin-row-actions">
+                                                <button
+                                                    type="button"
+                                                    className="admin-icon-btn admin-icon-btn-edit"
+                                                    title="Sửa"
+                                                    aria-label={`Sửa ${doctor.fullName}`}
+                                                    onClick={() => openEdit(doctor)}
+                                                >
+                                                    <SquarePen size={15} strokeWidth={2} />
+                                                </button>
 
-                                            <button
-                                                type="button"
-                                                className="admin-icon-btn admin-icon-btn-danger"
-                                                title="Xóa"
-                                                aria-label={`Xóa ${doctor.fullName}`}
-                                                onClick={() => handleDelete(doctor)}
-                                                disabled={deletingUuid === doctor.uuid}
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
+                                                <button
+                                                    type="button"
+                                                    className="admin-icon-btn admin-icon-btn-danger"
+                                                    title="Xóa"
+                                                    aria-label={`Xóa ${doctor.fullName}`}
+                                                    onClick={() => handleDelete(doctor)}
+                                                    disabled={deletingUuid === doctor.uuid}
+                                                >
+                                                    <Trash2 size={15} strokeWidth={2} />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -376,12 +432,19 @@ function AdminDoctorsPage() {
                         </table>
                     </div>
                 )}
+
+                <div className="admin-card__footer">
+                    <span>
+                        Hiển thị <strong>{visibleDoctors.length.toLocaleString('vi-VN')}</strong> /{' '}
+                        {doctors.length.toLocaleString('vi-VN')} bác sĩ
+                    </span>
+                </div>
             </div>
 
             {form && (
                 <div className="admin-modal-backdrop" onMouseDown={() => !saving && setForm(null)}>
                     <form
-                        className="admin-modal"
+                        className="admin-modal admin-modal-wide"
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="doctor-modal-title"
@@ -402,81 +465,83 @@ function AdminDoctorsPage() {
                             </button>
                         </div>
 
-                        <label className="admin-field">
-                            <span>Họ tên</span>
-                            <input
-                                type="text"
-                                value={form.fullName}
-                                maxLength={150}
-                                autoFocus
-                                onChange={setField('fullName')}
-                            />
-                        </label>
-
-                        <label className="admin-field">
-                            <span>Số điện thoại</span>
-                            <input
-                                type="tel"
-                                value={form.phone}
-                                maxLength={12}
-                                disabled={form.loadingUser}
-                                onChange={setField('phone')}
-                            />
-                        </label>
-
-                        <label className="admin-field">
-                            <span>Email</span>
-                            <input
-                                type="email"
-                                value={form.email}
-                                maxLength={150}
-                                disabled={form.loadingUser}
-                                onChange={setField('email')}
-                            />
-                        </label>
-
-                        {form.mode === 'create' && (
+                        <div className="admin-modal-grid">
                             <label className="admin-field">
-                                <span>Mật khẩu</span>
+                                <span>Họ tên</span>
                                 <input
-                                    type="password"
-                                    value={form.password}
-                                    maxLength={72}
-                                    autoComplete="new-password"
-                                    onChange={setField('password')}
+                                    type="text"
+                                    value={form.fullName}
+                                    maxLength={150}
+                                    autoFocus
+                                    onChange={setField('fullName')}
                                 />
-                                <small>Từ 8 đến 72 ký tự.</small>
                             </label>
-                        )}
 
-                        <label className="admin-field">
-                            <span>Chuyên khoa</span>
-                            <select value={form.departmentId} onChange={setField('departmentId')}>
-                                <option value="">Chọn khoa</option>
+                            <label className="admin-field">
+                                <span>Số điện thoại</span>
+                                <input
+                                    type="tel"
+                                    value={form.phone}
+                                    maxLength={12}
+                                    disabled={form.loadingUser}
+                                    onChange={setField('phone')}
+                                />
+                            </label>
 
-                                {departments.map((department) => (
-                                    <option key={department.id} value={String(department.id)}>
-                                        {department.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                            <label className="admin-field">
+                                <span>Email</span>
+                                <input
+                                    type="email"
+                                    value={form.email}
+                                    maxLength={150}
+                                    disabled={form.loadingUser}
+                                    onChange={setField('email')}
+                                />
+                            </label>
 
-                        <label className="admin-field">
-                            <span>Số năm kinh nghiệm (không bắt buộc)</span>
-                            <input
-                                type="number"
-                                min={0}
-                                max={100}
-                                value={form.yearsExperience}
-                                onChange={setField('yearsExperience')}
-                            />
-                        </label>
+                            {form.mode === 'create' && (
+                                <label className="admin-field">
+                                    <span>Mật khẩu</span>
+                                    <input
+                                        type="password"
+                                        value={form.password}
+                                        maxLength={72}
+                                        autoComplete="new-password"
+                                        onChange={setField('password')}
+                                    />
+                                    <small>Từ 8 đến 72 ký tự.</small>
+                                </label>
+                            )}
 
-                        <label className="admin-field">
-                            <span>Giới thiệu (không bắt buộc)</span>
-                            <textarea rows={3} value={form.bio} maxLength={1000} onChange={setField('bio')} />
-                        </label>
+                            <label className="admin-field">
+                                <span>Chuyên khoa</span>
+                                <select value={form.departmentId} onChange={setField('departmentId')}>
+                                    <option value="">Chọn khoa</option>
+
+                                    {departments.map((department) => (
+                                        <option key={department.id} value={String(department.id)}>
+                                            {department.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <label className="admin-field">
+                                <span>Số năm kinh nghiệm (không bắt buộc)</span>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    value={form.yearsExperience}
+                                    onChange={setField('yearsExperience')}
+                                />
+                            </label>
+
+                            <label className="admin-field admin-field-full">
+                                <span>Giới thiệu (không bắt buộc)</span>
+                                <textarea rows={3} value={form.bio} maxLength={1000} onChange={setField('bio')} />
+                            </label>
+                        </div>
 
                         {formError && (
                             <p className="admin-alert admin-alert-error" role="alert">

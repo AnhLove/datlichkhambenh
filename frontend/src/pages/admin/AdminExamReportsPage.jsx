@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Plus, RefreshCw, Send, X } from 'lucide-react';
+import { CheckCircle2, FileEdit, FileText, Plus, RefreshCw, Search, Send, X } from 'lucide-react';
 
 import { createExamReport, getAllExamReports, issueExamReport } from '../../services/examReportService';
 import { fetchAllPages } from '../../utils/paging';
 import { shortCode } from '../../utils/code';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { AdminPageHero, AdminSparkCard } from './AdminKpiCard';
+import { getAvatarToneClass, getTwoLetterInitials } from './adminAvatarUtils';
 
 import './AdminPage.css';
 
@@ -57,6 +59,7 @@ function AdminExamReportsPage() {
     const [notice, setNotice] = useState('');
 
     const [filter, setFilter] = useState('all');
+    const [keyword, setKeyword] = useState('');
     const [issuingId, setIssuingId] = useState(null);
 
     const [form, setForm] = useState(null);
@@ -197,48 +200,70 @@ function AdminExamReportsPage() {
         }
     };
 
+    const normalizedKeyword = keyword.trim().toLowerCase();
+
+    const draftCount = reports.filter((report) => Number(report.status) === STATUS_DRAFT).length;
+    const issuedCount = reports.filter((report) => Number(report.status) === STATUS_ISSUED).length;
+
     const visibleReports = reports.filter((report) => {
-        if (filter === 'draft') {
-            return Number(report.status) === STATUS_DRAFT;
+        if (filter === 'draft' && Number(report.status) !== STATUS_DRAFT) {
+            return false;
         }
 
-        if (filter === 'issued') {
-            return Number(report.status) === STATUS_ISSUED;
+        if (filter === 'issued' && Number(report.status) !== STATUS_ISSUED) {
+            return false;
         }
 
-        return true;
+        if (!normalizedKeyword) return true;
+
+        const haystack = [
+            shortCode(report.uuid),
+            shortCode(report.appointmentUuid),
+            report.patientName,
+            report.doctorName,
+            report.diagnosis,
+        ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+
+        return haystack.includes(normalizedKeyword);
     });
 
     return (
         <section className="admin-page">
-            <div className="admin-page__heading">
-                <div>
-                    <h1>Quản lý phiếu khám</h1>
+            <AdminPageHero
+                breadcrumb="Quản lý phiếu khám"
+                icon={FileText}
+                title="Quản lý phiếu khám"
+                description="Xem toàn bộ phiếu khám, lập và phát hành thay bác sĩ khi cần."
+                actions={
+                    <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
+                        <Plus size={16} />
+                        Lập phiếu khám
+                    </button>
+                }
+            />
 
-                    <p>Xem toàn bộ phiếu khám, lập và phát hành thay bác sĩ khi cần.</p>
-                </div>
-
-                <button type="button" className="admin-btn admin-btn-primary" onClick={openCreate}>
-                    <Plus size={16} />
-                    Lập phiếu khám
-                </button>
-            </div>
-
-            <div className="admin-toolbar">
-                <label className="admin-field">
-                    <span>Trạng thái</span>
-
-                    <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-                        <option value="all">Tất cả</option>
-                        <option value="draft">Bản nháp</option>
-                        <option value="issued">Đã phát hành</option>
-                    </select>
-                </label>
-
-                <button type="button" className="admin-btn" onClick={handleReload} disabled={loading}>
-                    <RefreshCw size={16} />
-                    Làm mới
-                </button>
+            <div className="admin-spark-grid admin-spark-grid--3">
+                <AdminSparkCard
+                    tone="blue"
+                    icon={FileText}
+                    label="Tổng số phiếu khám"
+                    value={reports.length.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="green"
+                    icon={CheckCircle2}
+                    label="Đã phát hành"
+                    value={issuedCount.toLocaleString('vi-VN')}
+                />
+                <AdminSparkCard
+                    tone="amber"
+                    icon={FileEdit}
+                    label="Bản nháp"
+                    value={draftCount.toLocaleString('vi-VN')}
+                />
             </div>
 
             {notice && (
@@ -253,7 +278,48 @@ function AdminExamReportsPage() {
                 </p>
             )}
 
-            <div className="admin-panel">
+            <div className="admin-filter-card">
+                <div className="admin-toolbar__quick" style={{ marginLeft: 0 }}>
+                    {[
+                        { value: 'all', label: 'Tất cả', count: reports.length },
+                        { value: 'draft', label: 'Bản nháp', count: draftCount },
+                        { value: 'issued', label: 'Đã phát hành', count: issuedCount },
+                    ].map((tab) => (
+                        <button
+                            key={tab.value}
+                            type="button"
+                            className={`admin-quick-tab ${filter === tab.value ? 'active' : ''}`}
+                            onClick={() => setFilter(tab.value)}
+                        >
+                            {tab.label}
+                            <span className="admin-tab-count">{tab.count}</span>
+                        </button>
+                    ))}
+                </div>
+
+                <div className="admin-toolbar-search">
+                    <Search size={15} />
+                    <input
+                        type="text"
+                        aria-label="Tìm kiếm phiếu khám"
+                        value={keyword}
+                        placeholder="Tìm mã phiếu, bệnh nhân, bác sĩ hoặc chẩn đoán..."
+                        onChange={(event) => setKeyword(event.target.value)}
+                    />
+                </div>
+
+                <button
+                    type="button"
+                    className="admin-btn admin-toolbar-spacer"
+                    onClick={handleReload}
+                    disabled={loading}
+                >
+                    <RefreshCw size={15} />
+                    Làm mới
+                </button>
+            </div>
+
+            <div className="admin-card">
                 {loading ? (
                     <p className="admin-empty">Đang tải...</p>
                 ) : visibleReports.length === 0 ? (
@@ -263,7 +329,8 @@ function AdminExamReportsPage() {
                         <table className="admin-table">
                             <thead>
                                 <tr>
-                                    <th>Mã</th>
+                                    <th className="admin-col-index">#</th>
+                                    <th>Mã phiếu</th>
                                     <th>Lịch khám</th>
                                     <th>Bệnh nhân</th>
                                     <th>Bác sĩ</th>
@@ -275,41 +342,66 @@ function AdminExamReportsPage() {
                             </thead>
 
                             <tbody>
-                                {visibleReports.map((report) => {
+                                {visibleReports.map((report, index) => {
                                     const isDraft = Number(report.status) === STATUS_DRAFT;
 
                                     return (
                                         <tr key={report.uuid}>
-                                            <td>#{shortCode(report.uuid)}</td>
+                                            <td className="admin-col-index">{index + 1}</td>
 
-                                            <td>#{shortCode(report.appointmentUuid)}</td>
+                                            <td>
+                                                <span className="admin-id-pill">#{shortCode(report.uuid)}</span>
+                                            </td>
 
-                                            <td>{report.patientName || '—'}</td>
+                                            <td>
+                                                <span className="admin-id-pill">
+                                                    #{shortCode(report.appointmentUuid)}
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <div className="admin-identity">
+                                                    <span
+                                                        className={`admin-avatar-mini ${getAvatarToneClass(report.patientName)}`}
+                                                        aria-hidden="true"
+                                                    >
+                                                        {getTwoLetterInitials(report.patientName)}
+                                                    </span>
+                                                    <strong>{report.patientName || '—'}</strong>
+                                                </div>
+                                            </td>
 
                                             <td>{report.doctorName || '—'}</td>
 
                                             <td className="admin-muted">{report.diagnosis || '—'}</td>
 
                                             <td>
-                                                <span className="admin-tag">
+                                                <span
+                                                    className={`admin-tag ${
+                                                        isDraft ? 'admin-tag-amber' : 'admin-tag-success'
+                                                    }`}
+                                                >
                                                     {report.statusName || (isDraft ? 'Bản nháp' : 'Đã phát hành')}
                                                 </span>
                                             </td>
 
-                                            <td className="admin-muted">{formatDateTime(report.issuedAt)}</td>
+                                            <td className="admin-muted admin-mono">{formatDateTime(report.issuedAt)}</td>
 
                                             <td className="admin-col-actions">
                                                 {isDraft && (
-                                                    <button
-                                                        type="button"
-                                                        className="admin-icon-btn"
-                                                        title="Phát hành"
-                                                        aria-label={`Phát hành phiếu khám ${shortCode(report.uuid)}`}
-                                                        onClick={() => handleIssue(report)}
-                                                        disabled={issuingId === report.uuid}
-                                                    >
-                                                        <Send size={16} />
-                                                    </button>
+                                                    <div className="admin-row-actions">
+                                                        <button
+                                                            type="button"
+                                                            className="admin-inline-btn"
+                                                            title="Phát hành"
+                                                            aria-label={`Phát hành phiếu khám ${shortCode(report.uuid)}`}
+                                                            onClick={() => handleIssue(report)}
+                                                            disabled={issuingId === report.uuid}
+                                                        >
+                                                            <Send size={13} />
+                                                            Phát hành
+                                                        </button>
+                                                    </div>
                                                 )}
                                             </td>
                                         </tr>
@@ -319,6 +411,13 @@ function AdminExamReportsPage() {
                         </table>
                     </div>
                 )}
+
+                <div className="admin-card__footer">
+                    <span>
+                        Hiển thị <strong>{visibleReports.length.toLocaleString('vi-VN')}</strong> /{' '}
+                        {reports.length.toLocaleString('vi-VN')} phiếu khám
+                    </span>
+                </div>
             </div>
 
             {form && (
