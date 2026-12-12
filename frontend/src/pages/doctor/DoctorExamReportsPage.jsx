@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import {
     ClipboardList,
     CalendarDays,
-    UserRound,
     RefreshCw,
     AlertCircle,
     FileText,
     CheckCircle2,
+    Search,
     Send,
 } from 'lucide-react';
 
@@ -15,8 +15,11 @@ import { getMyDoctorExamReports, issueExamReport } from '../../services/examRepo
 import { fetchAllPages } from '../../utils/paging';
 import { shortCode } from '../../utils/code';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { DoctorPageHero, DoctorSparkCard } from './DoctorUi';
+import { getAvatarToneClass, getTwoLetterInitials } from '../admin/adminAvatarUtils';
 
 import '../../styles/staff-portal.css';
+import './DoctorPortalTheme.css';
 import './DoctorExamReportsPage.css';
 
 function formatDateTime(value) {
@@ -40,6 +43,8 @@ function DoctorExamReportsPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
+    const [filter, setFilter] = useState('all');
+    const [keyword, setKeyword] = useState('');
     const [issuingId, setIssuingId] = useState(null);
     const [confirmReport, setConfirmReport] = useState(null);
     const [actionError, setActionError] = useState('');
@@ -120,56 +125,63 @@ function DoctorExamReportsPage() {
 
     const issuedCount = reports.filter((report) => Number(report.status) === 2).length;
 
+    const normalizedKeyword = keyword.trim().toLowerCase();
+    const visibleReports = reports.filter((report) => {
+        if (filter === 'draft' && Number(report.status) !== 1) return false;
+        if (filter === 'issued' && Number(report.status) !== 2) return false;
+        if (!normalizedKeyword) return true;
+        const haystack = [
+            shortCode(report.uuid),
+            shortCode(report.appointmentUuid),
+            report.patientName,
+            report.diagnosis,
+            report.notes,
+        ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+        return haystack.includes(normalizedKeyword);
+    });
+
     return (
         <main className="doctor-reports-page">
-            <section className="doctor-page-hero">
-                <div>
-                    <span className="doctor-page-eyebrow">
-                        <ClipboardList size={16} />
-                        HỒ SƠ KHÁM BỆNH
-                    </span>
+            <DoctorPageHero
+                breadcrumb="Báo cáo khám"
+                icon={ClipboardList}
+                title="Báo cáo khám của tôi"
+                description="Quản lý bản nháp và các báo cáo khám đã phát hành cho bệnh nhân."
+                actions={
+                    <button
+                        type="button"
+                        className="doctor-secondary-button"
+                        onClick={handleReload}
+                        disabled={isLoading}
+                    >
+                        <RefreshCw size={15} className={isLoading ? 'doctor-spin' : ''} />
+                        Làm mới
+                    </button>
+                }
+            />
 
-                    <h1>Báo cáo khám của tôi</h1>
-
-                    <p>Quản lý bản nháp và các báo cáo khám đã phát hành.</p>
-                </div>
-
-                <FileText className="doctor-page-hero-icon" size={64} strokeWidth={1.3} />
-            </section>
-
-            <section className="doctor-summary-grid doctor-report-summary">
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <FileText size={21} />
-                    </span>
-
-                    <div>
-                        <p>Tổng báo cáo</p>
-                        <strong>{reports.length}</strong>
-                    </div>
-                </article>
-
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <ClipboardList size={21} />
-                    </span>
-
-                    <div>
-                        <p>Bản nháp</p>
-                        <strong>{draftCount}</strong>
-                    </div>
-                </article>
-
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <CheckCircle2 size={21} />
-                    </span>
-
-                    <div>
-                        <p>Đã phát hành</p>
-                        <strong>{issuedCount}</strong>
-                    </div>
-                </article>
+            <section className="doc-spark-grid doc-spark-grid--3">
+                <DoctorSparkCard
+                    tone="blue"
+                    icon={FileText}
+                    label="Tổng báo cáo"
+                    value={reports.length.toLocaleString('vi-VN')}
+                />
+                <DoctorSparkCard
+                    tone="amber"
+                    icon={ClipboardList}
+                    label="Bản nháp"
+                    value={draftCount.toLocaleString('vi-VN')}
+                />
+                <DoctorSparkCard
+                    tone="green"
+                    icon={CheckCircle2}
+                    label="Đã phát hành"
+                    value={issuedCount.toLocaleString('vi-VN')}
+                />
             </section>
 
             {successMessage && (
@@ -186,136 +198,174 @@ function DoctorExamReportsPage() {
                 </p>
             )}
 
-            <section className="doctor-panel">
-                <div className="doctor-panel-heading">
-                    <div>
-                        <h2>Danh sách báo cáo</h2>
-                        <p>Báo cáo thuộc các lượt khám của bác sĩ đang đăng nhập.</p>
+            <section className="doc-filter-card">
+                <div className="doc-filter-row">
+                    <div className="doc-segmented-tabs">
+                        {[
+                            { value: 'all', label: 'Tất cả', count: reports.length },
+                            { value: 'draft', label: 'Bản nháp', count: draftCount },
+                            { value: 'issued', label: 'Đã phát hành', count: issuedCount },
+                        ].map((tabItem) => (
+                            <button
+                                key={tabItem.value}
+                                type="button"
+                                className={`doc-segmented-tab ${filter === tabItem.value ? 'active' : ''}`}
+                                onClick={() => setFilter(tabItem.value)}
+                            >
+                                <span>{tabItem.label}</span>
+                                <span className="doc-tab-badge">{tabItem.count}</span>
+                            </button>
+                        ))}
                     </div>
 
-                    <button
-                        type="button"
-                        className="doctor-secondary-button"
-                        onClick={handleReload}
-                        disabled={isLoading}
-                    >
-                        <RefreshCw size={16} className={isLoading ? 'doctor-spin' : ''} />
-                        Làm mới
-                    </button>
+                    <div className="doc-search-box">
+                        <Search size={16} />
+                        <input
+                            type="text"
+                            value={keyword}
+                            onChange={(event) => setKeyword(event.target.value)}
+                            placeholder="Tìm mã báo cáo, mã lịch, tên bệnh nhân hoặc chẩn đoán..."
+                            aria-label="Tìm báo cáo khám"
+                        />
+                    </div>
+                </div>
+            </section>
+
+            <section className="doc-card">
+                <div className="doc-card__head">
+                    <span className="doc-card__title">
+                        <FileText size={17} />
+                        Danh sách báo cáo khám
+                    </span>
+                    <span style={{ color: '#64748b', fontSize: 12.5 }}>{visibleReports.length} báo cáo</span>
                 </div>
 
-                {isLoading ? (
-                    <div className="doctor-state" role="status">
-                        <span className="doctor-spinner" />
-                        <h3>Đang tải báo cáo</h3>
-                        <p>Vui lòng đợi trong giây lát.</p>
-                    </div>
-                ) : error ? (
-                    <div className="doctor-state doctor-state-error">
-                        <AlertCircle size={30} />
-                        <h3>Không thể tải báo cáo</h3>
-                        <p>{error}</p>
+                <div className="doc-card__body">
+                    {isLoading ? (
+                        <div className="doctor-state" role="status">
+                            <span className="doctor-spinner" />
+                            <h3>Đang tải báo cáo</h3>
+                            <p>Vui lòng đợi trong giây lát.</p>
+                        </div>
+                    ) : error ? (
+                        <div className="doctor-state doctor-state-error">
+                            <AlertCircle size={30} />
+                            <h3>Không thể tải báo cáo</h3>
+                            <p>{error}</p>
 
-                        <button type="button" className="doctor-primary-button" onClick={handleReload}>
-                            Thử lại
-                        </button>
-                    </div>
-                ) : reports.length === 0 ? (
-                    <div className="doctor-state">
-                        <ClipboardList size={34} />
-                        <h3>Chưa có báo cáo khám</h3>
-                        <p>Bạn có thể tạo báo cáo từ một lịch khám đã hoàn thành.</p>
+                            <button type="button" className="doctor-primary-button" onClick={handleReload}>
+                                Thử lại
+                            </button>
+                        </div>
+                    ) : visibleReports.length === 0 ? (
+                        <div className="doctor-state">
+                            <ClipboardList size={34} />
+                            <h3>Không có báo cáo khám phù hợp</h3>
+                            <p>
+                                {reports.length === 0
+                                    ? 'Bạn có thể tạo báo cáo từ một lịch khám đã hoàn thành.'
+                                    : 'Thử đổi trạng thái lọc hoặc từ khóa tìm kiếm.'}
+                            </p>
 
-                        <Link
-                            to="/doctor/appointments"
-                            className="doctor-primary-button"
-                            style={{ textDecoration: 'none' }}
-                        >
-                            Đến lịch khám của tôi
-                        </Link>
-                    </div>
-                ) : (
-                    <div className="doctor-report-list">
-                        {reports.map((report) => {
-                            const isIssued = Number(report.status) === 2;
+                            {reports.length === 0 && (
+                                <Link
+                                    to="/doctor/appointments"
+                                    className="doctor-primary-button"
+                                    style={{ textDecoration: 'none' }}
+                                >
+                                    Đến lịch khám của tôi
+                                </Link>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="doctor-report-list">
+                            {visibleReports.map((report) => {
+                                const isIssued = Number(report.status) === 2;
 
-                            const isDraft = Number(report.status) === 1;
+                                const isDraft = Number(report.status) === 1;
 
-                            return (
-                                <article className="doctor-report-card" key={report.uuid}>
-                                    <div className="doctor-report-card-heading">
-                                        <div className="doctor-report-title">
-                                            <span className="doctor-report-icon">
-                                                <FileText size={22} />
+                                return (
+                                    <article className="doctor-report-card" key={report.uuid}>
+                                        <div className="doctor-report-card-heading">
+                                            <div className="doctor-report-title">
+                                                <span
+                                                    className={`doc-avatar-mini ${getAvatarToneClass(report.patientName)}`}
+                                                    aria-hidden="true"
+                                                >
+                                                    {getTwoLetterInitials(report.patientName)}
+                                                </span>
+
+                                                <div>
+                                                    <h3>{report.patientName || 'Chưa có thông tin'}</h3>
+
+                                                    <p>
+                                                        Báo cáo #{shortCode(report.uuid)} · Lịch #
+                                                        {shortCode(report.appointmentUuid)}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <span className={`doctor-report-status ${isIssued ? 'issued' : 'draft'}`}>
+                                                {isIssued ? <CheckCircle2 size={15} /> : <ClipboardList size={15} />}
+
+                                                {report.statusName || (isIssued ? 'Đã phát hành' : 'Bản nháp')}
                                             </span>
+                                        </div>
+
+                                        <div className="doctor-report-meta">
+                                            <div>
+                                                <CalendarDays size={17} />
+
+                                                <span>
+                                                    <small>Ngày phát hành</small>
+
+                                                    <strong>{formatDateTime(report.issuedAt)}</strong>
+                                                </span>
+                                            </div>
 
                                             <div>
-                                                <h3>Báo cáo #{shortCode(report.uuid)}</h3>
+                                                <FileText size={17} />
 
-                                                <p>Mã lịch khám: {shortCode(report.appointmentUuid)}</p>
+                                                <span>
+                                                    <small>Mã lịch khám</small>
+
+                                                    <strong>#{shortCode(report.appointmentUuid)}</strong>
+                                                </span>
                                             </div>
                                         </div>
 
-                                        <span className={`doctor-report-status ${isIssued ? 'issued' : 'draft'}`}>
-                                            {isIssued ? <CheckCircle2 size={15} /> : <ClipboardList size={15} />}
+                                        <div className="doctor-report-content">
+                                            <section>
+                                                <h4>Chẩn đoán</h4>
+                                                <p>{report.diagnosis || 'Chưa có chẩn đoán'}</p>
+                                            </section>
 
-                                            {report.statusName || (isIssued ? 'Đã phát hành' : 'Bản nháp')}
-                                        </span>
-                                    </div>
-
-                                    <div className="doctor-report-meta">
-                                        <div>
-                                            <UserRound size={17} />
-
-                                            <span>
-                                                <small>Bệnh nhân</small>
-
-                                                <strong>{report.patientName || 'Chưa có thông tin'}</strong>
-                                            </span>
+                                            <section>
+                                                <h4>Ghi chú</h4>
+                                                <p>{report.notes || 'Không có ghi chú'}</p>
+                                            </section>
                                         </div>
 
-                                        <div>
-                                            <CalendarDays size={17} />
+                                        {isDraft && (
+                                            <div className="doctor-report-actions">
+                                                <button
+                                                    type="button"
+                                                    className="doc-pill-btn doc-pill-btn--primary"
+                                                    onClick={() => handleIssue(report)}
+                                                    disabled={issuingId === report.uuid}
+                                                >
+                                                    <Send size={14} />
 
-                                            <span>
-                                                <small>Ngày phát hành</small>
-
-                                                <strong>{formatDateTime(report.issuedAt)}</strong>
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <div className="doctor-report-content">
-                                        <section>
-                                            <h4>Chẩn đoán</h4>
-                                            <p>{report.diagnosis || 'Chưa có chẩn đoán'}</p>
-                                        </section>
-
-                                        <section>
-                                            <h4>Ghi chú</h4>
-                                            <p>{report.notes || 'Không có ghi chú'}</p>
-                                        </section>
-                                    </div>
-
-                                    {isDraft && (
-                                        <div className="doctor-report-actions">
-                                            <button
-                                                type="button"
-                                                className="doctor-primary-button"
-                                                onClick={() => handleIssue(report)}
-                                                disabled={issuingId === report.uuid}
-                                            >
-                                                <Send size={16} />
-
-                                                {issuingId === report.uuid ? 'Đang phát hành...' : 'Phát hành báo cáo'}
-                                            </button>
-                                        </div>
-                                    )}
-                                </article>
-                            );
-                        })}
-                    </div>
-                )}
+                                                    {issuingId === report.uuid ? 'Đang phát hành...' : 'Phát hành báo cáo'}
+                                                </button>
+                                            </div>
+                                        )}
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
             </section>
 
             <ConfirmDialog

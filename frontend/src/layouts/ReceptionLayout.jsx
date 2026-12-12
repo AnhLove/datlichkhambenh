@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Activity, CalendarDays, LogOut, Menu, Receipt, Users, X, UserRound } from 'lucide-react';
+import { Activity, CalendarDays, HeartHandshake, LogOut, Menu, Receipt, Users, X, UserRound } from 'lucide-react';
 
 import { apiGet, apiPost } from '../services/api';
 import { unwrapData } from '../utils/unwrap';
@@ -79,16 +79,16 @@ function ReceptionLayout() {
     };
 
     return (
-        <div className="doctor-layout">
+        <div className="doctor-layout reception-portal">
             <aside className={`doctor-sidebar ${isMenuOpen ? 'doctor-sidebar-open' : ''}`}>
                 <NavLink to="/reception/appointments" className="doctor-brand" onClick={closeMenu}>
                     <span className="doctor-brand-icon">
-                        <Activity size={25} />
+                        <Activity size={22} />
                     </span>
 
                     <span className="doctor-brand-text">
-                        <strong>NAM LƯƠNG SƠN</strong>
-                        <small>CỔNG THÔNG TIN LỄ TÂN</small>
+                        <strong>BỆNH VIỆN NAM LƯƠNG SƠN</strong>
+                        <small>Cổng thông tin lễ tân</small>
                     </span>
                 </NavLink>
 
@@ -105,21 +105,19 @@ function ReceptionLayout() {
                                     `doctor-nav-link ${isActive ? 'doctor-nav-link-active' : ''}`
                                 }
                             >
-                                <Icon size={19} />
+                                <Icon size={18} />
                                 <span>{label}</span>
                             </NavLink>
                         ))}
                     </nav>
                 </div>
 
-                <div className="doctor-sidebar-footer">
-                    <div className="doctor-sidebar-footer-icon">
-                        <Users size={20} />
-                    </div>
-                    <div>
-                        <strong>Hệ thống lễ tân</strong>
-                        <span>Tiếp đón và thu ngân</span>
-                    </div>
+                <div className="reception-sidebar-promo">
+                    <span className="reception-sidebar-promo-icon">
+                        <HeartHandshake size={20} />
+                    </span>
+                    <strong>Tận tâm tiếp đón</strong>
+                    <span>Quầy tiếp nhận & Thu ngân</span>
                 </div>
             </aside>
 
@@ -146,8 +144,8 @@ function ReceptionLayout() {
                     </div>
 
                     <div className="doctor-account">
-                        <div className="doctor-account-avatar">
-                            <Users size={20} />
+                        <div className="doctor-account-avatar" aria-hidden="true">
+                            {(user?.fullName || 'L').trim().charAt(0).toUpperCase()}
                         </div>
 
                         <div className="doctor-account-info">

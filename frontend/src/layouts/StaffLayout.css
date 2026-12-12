@@ -411,3 +411,185 @@
         letter-spacing: 0.4px;
     }
 }
+
+/* =====================================================
+   RECEPTION & DOCTOR PORTAL THEME OVERRIDES
+   ===================================================== */
+
+.doctor-layout.reception-portal,
+.doctor-layout.doctor-portal {
+    background: #f3f7f9;
+}
+
+.reception-portal .doctor-sidebar,
+.doctor-portal .doctor-sidebar {
+    width: 260px;
+    padding: 18px 14px;
+    gap: 18px;
+}
+
+.reception-portal .doctor-brand,
+.doctor-portal .doctor-brand {
+    min-height: auto;
+    padding: 4px 6px 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.reception-portal .doctor-brand-icon,
+.doctor-portal .doctor-brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #14b8a6, #0d9488);
+    box-shadow: 0 4px 12px rgb(13 148 136 / 22%);
+}
+
+.reception-portal .doctor-brand-text strong,
+.doctor-portal .doctor-brand-text strong {
+    font-size: 12.5px;
+    color: #0f766e;
+}
+
+.reception-portal .doctor-brand-text small,
+.doctor-portal .doctor-brand-text small {
+    font-size: 10.5px;
+    letter-spacing: 0;
+}
+
+.reception-portal .doctor-sidebar-section,
+.doctor-portal .doctor-sidebar-section {
+    padding: 0;
+}
+
+.reception-portal .doctor-sidebar-heading,
+.doctor-portal .doctor-sidebar-heading {
+    margin: 0 10px 8px;
+    font-size: 10.5px;
+    color: #94a3b8;
+}
+
+.reception-portal .doctor-nav-link,
+.doctor-portal .doctor-nav-link {
+    min-height: 40px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: 10px;
+}
+
+.reception-portal .doctor-nav-link:hover,
+.doctor-portal .doctor-nav-link:hover {
+    color: #0f766e;
+    background: #f0fdfa;
+}
+
+.reception-portal .doctor-nav-link-active,
+.reception-portal .doctor-nav-link-active:hover,
+.doctor-portal .doctor-nav-link-active,
+.doctor-portal .doctor-nav-link-active:hover {
+    color: #ffffff;
+    background: linear-gradient(135deg, #10a398, #0b7c7f);
+    box-shadow: 0 4px 12px rgb(13 148 136 / 24%);
+}
+
+.reception-portal .doctor-nav-link-active svg,
+.doctor-portal .doctor-nav-link-active svg {
+    color: #ffffff;
+}
+
+.reception-sidebar-promo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: auto;
+    padding: 16px 14px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #14b8a6, #0b7c7f);
+    color: #ffffff;
+    text-align: center;
+    box-shadow: 0 6px 18px rgb(13 148 136 / 22%);
+}
+
+.reception-sidebar-promo-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 4px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 18%);
+    color: #ffffff;
+}
+
+.reception-sidebar-promo strong {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.reception-sidebar-promo span {
+    font-size: 11.5px;
+    color: rgb(255 255 255 / 88%);
+}
+
+.reception-portal .doctor-main,
+.doctor-portal .doctor-main {
+    margin-left: 260px;
+}
+
+.reception-portal .doctor-topbar,
+.doctor-portal .doctor-topbar {
+    min-height: 64px;
+    padding: 8px 28px;
+}
+
+.reception-portal .doctor-topbar-eyebrow,
+.doctor-portal .doctor-topbar-eyebrow {
+    color: #0d9488;
+}
+
+.reception-portal .doctor-account-avatar,
+.doctor-portal .doctor-account-avatar {
+    color: #ffffff;
+    background: linear-gradient(135deg, #14b8a6, #0d9488);
+    border: 0;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.doctor-portal .doctor-account-info,
+.reception-portal .doctor-account-info {
+    max-width: 240px;
+}
+
+.reception-portal .doctor-content,
+.doctor-portal .doctor-content {
+    max-width: 1420px;
+    padding: 20px 28px 28px;
+}
+
+.reception-portal .doctor-appointments-page,
+.doctor-portal .doctor-appointments-page,
+.doctor-portal .doctor-reports-page {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+}
+
+@media (max-width: 1024px) {
+    .reception-portal .doctor-main,
+    .doctor-portal .doctor-main {
+        margin-left: 260px;
+    }
+}
+
+@media (max-width: 768px) {
+    .reception-portal .doctor-main,
+    .doctor-portal .doctor-main {
+        margin-left: 0;
+    }
+
+    .reception-portal .doctor-content,
+    .doctor-portal .doctor-content {
+        padding: 16px 18px 24px;
+    }
+}

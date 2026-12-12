@@ -25,6 +25,8 @@ import {
 import { fetchAllPages } from '../../utils/paging';
 import { matchesCode, shortCode } from '../../utils/code';
 import { getTodayString } from '../../utils/date';
+import { ReceptionPageHero, ReceptionSparkCard } from './ReceptionUi';
+import { getAvatarToneClass, getTwoLetterInitials } from '../admin/adminAvatarUtils';
 
 import '../../styles/staff-portal.css';
 import './ReceptionPages.css';
@@ -430,57 +432,42 @@ function ReceptionAppointmentsPage() {
     };
 
     const isRejectPending = Number(rejectTarget?.status) === 1;
+    const confirmedCount = appointments.filter((item) => Number(item.status) === 2).length;
 
     return (
         <main className="doctor-appointments-page">
-            <section className="doctor-page-hero">
-                <div>
-                    <span className="doctor-page-eyebrow">
-                        <CalendarDays size={16} />
-                        QUẦY TIẾP ĐÓN
-                    </span>
+            <ReceptionPageHero
+                breadcrumb="Lịch hẹn trong ngày"
+                icon={CalendarDays}
+                title="Lịch hẹn trong ngày"
+                description="Xác nhận hoặc từ chối lịch đặt online, check-in khi bệnh nhân đến khám."
+            />
 
-                    <h1>Lịch hẹn trong ngày</h1>
-
-                    <p>Xác nhận hoặc từ chối lịch đặt online, check-in khi bệnh nhân đến khám.</p>
-                </div>
-
-                <CalendarDays className="doctor-page-hero-icon" size={64} strokeWidth={1.3} />
-            </section>
-
-            <section className="doctor-summary-grid">
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <CalendarDays size={21} />
-                    </span>
-
-                    <div>
-                        <p>Tổng lịch trong ngày</p>
-                        <strong>{appointments.length}</strong>
-                    </div>
-                </article>
-
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <Clock3 size={21} />
-                    </span>
-
-                    <div>
-                        <p>Chờ xác nhận</p>
-                        <strong>{pendingCount}</strong>
-                    </div>
-                </article>
-
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <CheckCircle2 size={21} />
-                    </span>
-
-                    <div>
-                        <p>Đang chờ khám</p>
-                        <strong>{waitingCount}</strong>
-                    </div>
-                </article>
+            <section className="reception-spark-grid">
+                <ReceptionSparkCard
+                    tone="blue"
+                    icon={CalendarDays}
+                    label="Tổng lịch trong ngày"
+                    value={appointments.length.toLocaleString('vi-VN')}
+                />
+                <ReceptionSparkCard
+                    tone="amber"
+                    icon={Clock3}
+                    label="Chờ xác nhận"
+                    value={pendingCount.toLocaleString('vi-VN')}
+                />
+                <ReceptionSparkCard
+                    tone="teal"
+                    icon={CheckCircle2}
+                    label="Đã xác nhận"
+                    value={confirmedCount.toLocaleString('vi-VN')}
+                />
+                <ReceptionSparkCard
+                    tone="green"
+                    icon={Stethoscope}
+                    label="Đang chờ khám"
+                    value={waitingCount.toLocaleString('vi-VN')}
+                />
             </section>
 
             {successMessage && (
@@ -497,50 +484,35 @@ function ReceptionAppointmentsPage() {
                 </p>
             )}
 
-            <section className="doctor-panel">
-                <div className="doctor-panel-heading">
-                    <div>
-                        <h2>Danh sách lịch hẹn</h2>
-                        <p>Chọn ngày để xem, lọc theo bác sĩ, chuyên khoa hoặc trạng thái.</p>
+            <section className="reception-filter-card">
+                <div className="reception-filter-date-row">
+                    <div className="reception-date-stepper">
+                        <button
+                            type="button"
+                            className="reception-step-btn"
+                            aria-label="Ngày trước"
+                            onClick={() =>
+                                handleDateChange({
+                                    target: { value: shiftDateString(date, -1) },
+                                })
+                            }
+                        >
+                            <ChevronLeft size={16} />
+                        </button>
+                        <input type="date" aria-label="Ngày khám" value={date} onChange={handleDateChange} />
+                        <button
+                            type="button"
+                            className="reception-step-btn"
+                            aria-label="Ngày sau"
+                            onClick={() =>
+                                handleDateChange({
+                                    target: { value: shiftDateString(date, 1) },
+                                })
+                            }
+                        >
+                            <ChevronRight size={16} />
+                        </button>
                     </div>
-
-                    <button type="button" className="doctor-secondary-button" onClick={reload} disabled={isLoading}>
-                        <RefreshCw size={16} className={isLoading ? 'doctor-spin' : ''} />
-                        Làm mới
-                    </button>
-                </div>
-
-                <div className="reception-toolbar reception-date-bar">
-                    <label className="doctor-filter-field">
-                        <span>Ngày khám</span>
-                        <div className="reception-date-stepper">
-                            <button
-                                type="button"
-                                className="reception-step-btn"
-                                aria-label="Ngày trước"
-                                onClick={() =>
-                                    handleDateChange({
-                                        target: { value: shiftDateString(date, -1) },
-                                    })
-                                }
-                            >
-                                <ChevronLeft size={16} />
-                            </button>
-                            <input type="date" value={date} onChange={handleDateChange} />
-                            <button
-                                type="button"
-                                className="reception-step-btn"
-                                aria-label="Ngày sau"
-                                onClick={() =>
-                                    handleDateChange({
-                                        target: { value: shiftDateString(date, 1) },
-                                    })
-                                }
-                            >
-                                <ChevronRight size={16} />
-                            </button>
-                        </div>
-                    </label>
 
                     <div className="reception-date-quick">
                         <button
@@ -577,11 +549,21 @@ function ReceptionAppointmentsPage() {
                             Ngày mai
                         </button>
                     </div>
+
+                    <button
+                        type="button"
+                        className="doctor-secondary-button reception-spacer"
+                        onClick={reload}
+                        disabled={isLoading}
+                    >
+                        <RefreshCw size={15} className={isLoading ? 'doctor-spin' : ''} />
+                        Làm mới
+                    </button>
                 </div>
 
-                <div className="doctor-filters reception-filters">
-                    <label className="doctor-search-field">
-                        <Search size={17} />
+                <div className="reception-filter-row">
+                    <div className="reception-search-box">
+                        <Search size={16} />
 
                         <input
                             value={searchTerm}
@@ -589,49 +571,59 @@ function ReceptionAppointmentsPage() {
                             placeholder="Tìm mã lịch, tên hoặc SĐT bệnh nhân..."
                             aria-label="Tìm lịch hẹn"
                         />
-                    </label>
+                    </div>
 
-                    <label className="doctor-filter-field">
-                        <span>Bác sĩ</span>
+                    <select
+                        className="reception-select-inline"
+                        aria-label="Lọc bác sĩ"
+                        value={doctorFilter}
+                        onChange={(event) => setDoctorFilter(event.target.value)}
+                    >
+                        <option value="all">Tất cả bác sĩ</option>
 
-                        <select value={doctorFilter} onChange={(event) => setDoctorFilter(event.target.value)}>
-                            <option value="all">Tất cả bác sĩ</option>
+                        {doctorOptions.map((name) => (
+                            <option key={name} value={name}>
+                                {name}
+                            </option>
+                        ))}
+                    </select>
 
-                            {doctorOptions.map((name) => (
-                                <option key={name} value={name}>
-                                    {name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                    <select
+                        className="reception-select-inline"
+                        aria-label="Lọc chuyên khoa"
+                        value={departmentFilter}
+                        onChange={(event) => setDepartmentFilter(event.target.value)}
+                    >
+                        <option value="all">Tất cả chuyên khoa</option>
 
-                    <label className="doctor-filter-field">
-                        <span>Chuyên khoa</span>
+                        {departmentOptions.map((name) => (
+                            <option key={name} value={name}>
+                                {name}
+                            </option>
+                        ))}
+                    </select>
 
-                        <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
-                            <option value="all">Tất cả chuyên khoa</option>
+                    <select
+                        className="reception-select-inline"
+                        aria-label="Lọc trạng thái"
+                        value={statusFilter}
+                        onChange={(event) => setStatusFilter(event.target.value)}
+                    >
+                        <option value="all">Tất cả trạng thái</option>
 
-                            {departmentOptions.map((name) => (
-                                <option key={name} value={name}>
-                                    {name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                        {Object.entries(STATUS_MAP).map(([code, item]) => (
+                            <option key={code} value={code}>
+                                {item.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            </section>
 
-                    <label className="doctor-filter-field">
-                        <span>Trạng thái</span>
-
-                        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                            <option value="all">Tất cả trạng thái</option>
-
-                            {Object.entries(STATUS_MAP).map(([code, item]) => (
-                                <option key={code} value={code}>
-                                    {item.label}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+            <section className="reception-table-card">
+                <div className="reception-table-card__head">
+                    <h2>Danh sách lịch hẹn</h2>
+                    <span className="reception-count-pill">{filteredAppointments.length} lịch</span>
                 </div>
 
                 {isLoading ? (
@@ -657,7 +649,7 @@ function ReceptionAppointmentsPage() {
                         <p>Ngày này chưa có lịch nào, hoặc không có lịch khớp điều kiện lọc.</p>
                     </div>
                 ) : (
-                    <div className="reception-queue-list">
+                    <div className="reception-queue-list reception-queue-list--flush">
                         {filteredAppointments.map((appointment, index) => {
                             const status = getStatus(appointment.status);
                             const statusCode = Number(appointment.status);
@@ -669,11 +661,17 @@ function ReceptionAppointmentsPage() {
                                 <article className="reception-queue-row" key={appointment.uuid ?? index}>
                                     <div className="reception-queue-time">
                                         <strong>{appointment.timeSlot || '—'}</strong>
-                                        <span className="reception-queue-code">#{shortCode(appointment.uuid)}</span>
+                                        <span className="reception-id-pill">#{shortCode(appointment.uuid)}</span>
                                     </div>
 
                                     <div className="reception-queue-info">
                                         <div className="reception-queue-title">
+                                            <span
+                                                className={`reception-avatar-mini ${getAvatarToneClass(appointment.patientName)}`}
+                                                aria-hidden="true"
+                                            >
+                                                {getTwoLetterInitials(appointment.patientName)}
+                                            </span>
                                             <strong>{appointment.patientName || 'Chưa có thông tin'}</strong>
                                             {appointment.patientPhone && (
                                                 <span className="reception-queue-phone">{appointment.patientPhone}</span>
@@ -684,9 +682,8 @@ function ReceptionAppointmentsPage() {
                                         </div>
 
                                         <div className="reception-queue-meta">
-                                            <span>{appointment.departmentName || 'Chưa phân khoa'}</span>
-                                            <span className="reception-dot" aria-hidden="true">
-                                                ·
+                                            <span className="reception-dept-pill">
+                                                {appointment.departmentName || 'Chưa phân khoa'}
                                             </span>
                                             <span>BS: {appointment.doctorName || 'Chưa phân công'}</span>
                                             {appointment.checkedInAt && (
@@ -711,7 +708,7 @@ function ReceptionAppointmentsPage() {
                                             <>
                                                 <button
                                                     type="button"
-                                                    className="doctor-secondary-button"
+                                                    className="reception-pill-btn reception-pill-btn--danger"
                                                     onClick={() => openReject(appointment)}
                                                     disabled={isBusy}
                                                 >
@@ -720,7 +717,7 @@ function ReceptionAppointmentsPage() {
 
                                                 <button
                                                     type="button"
-                                                    className="doctor-primary-button"
+                                                    className="reception-pill-btn reception-pill-btn--primary"
                                                     onClick={() => handleConfirm(appointment)}
                                                     disabled={isBusy}
                                                 >
@@ -734,7 +731,7 @@ function ReceptionAppointmentsPage() {
                                                 {hasSlotStarted(appointment) && (
                                                     <button
                                                         type="button"
-                                                        className="doctor-secondary-button"
+                                                        className="reception-pill-btn reception-pill-btn--warning"
                                                         onClick={() => handleNoShow(appointment)}
                                                         disabled={isBusy}
                                                     >
@@ -744,7 +741,7 @@ function ReceptionAppointmentsPage() {
 
                                                 <button
                                                     type="button"
-                                                    className="doctor-secondary-button"
+                                                    className="reception-pill-btn reception-pill-btn--danger"
                                                     onClick={() => openReject(appointment)}
                                                     disabled={isBusy}
                                                 >
@@ -753,7 +750,7 @@ function ReceptionAppointmentsPage() {
 
                                                 <button
                                                     type="button"
-                                                    className="doctor-primary-button"
+                                                    className="reception-pill-btn reception-pill-btn--primary"
                                                     onClick={() => handleCheckIn(appointment)}
                                                     disabled={isBusy}
                                                 >
@@ -765,8 +762,7 @@ function ReceptionAppointmentsPage() {
                                         {(statusCode === 3 || statusCode === 4) && (
                                             <Link
                                                 to={`/reception/billing/${appointment.uuid}?date=${appointment.appointmentDate ?? date}`}
-                                                className="doctor-secondary-button"
-                                                style={{ textDecoration: 'none' }}
+                                                className="reception-pill-btn reception-pill-btn--info"
                                             >
                                                 Thu ngân
                                             </Link>
@@ -777,6 +773,13 @@ function ReceptionAppointmentsPage() {
                         })}
                     </div>
                 )}
+
+                <div className="reception-table-card__footer">
+                    <span>
+                        Hiển thị <strong>{filteredAppointments.length}</strong> / {appointments.length} lịch hẹn trong
+                        ngày
+                    </span>
+                </div>
             </section>
 
             {/* Dialog xác nhận các thao tác lịch khám */}

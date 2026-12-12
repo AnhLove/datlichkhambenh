@@ -3,7 +3,6 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
     ArrowLeft,
     Receipt,
-    UserRound,
     Stethoscope,
     Clock3,
     AlertCircle,
@@ -27,6 +26,8 @@ import {
 import { fetchAllPages } from '../../utils/paging';
 import { shortCode } from '../../utils/code';
 import { unwrapData, unwrapList } from '../../utils/unwrap';
+import { ReceptionPageHero } from './ReceptionUi';
+import { getAvatarToneClass, getTwoLetterInitials } from '../admin/adminAvatarUtils';
 import '../../styles/staff-portal.css';
 import './ReceptionPages.css';
 
@@ -302,24 +303,24 @@ function ReceptionBillingDetailPage() {
 
     return (
         <main className="doctor-appointments-page">
-            <section className="doctor-page-hero reception-no-print">
-                <div>
-                    <span className="doctor-page-eyebrow">
-                        <Receipt size={16} />
-                        QUẦY THU NGÂN
-                    </span>
-                    <h1>Thu ngân lịch #{shortCode(appointmentUuid)}</h1>
-                    <p>Thêm dịch vụ đã thực hiện, tạo khoản thu, xác nhận thanh toán và in hóa đơn.</p>
-                </div>
-                <Receipt className="doctor-page-hero-icon" size={64} strokeWidth={1.3} />
-            </section>
+            <div className="reception-no-print">
+                <ReceptionPageHero
+                    parentLabel="Thu ngân"
+                    parentTo={backLink}
+                    breadcrumb={`Lịch #${shortCode(appointmentUuid)}`}
+                    icon={Receipt}
+                    title={`Thu ngân lịch #${shortCode(appointmentUuid)}`}
+                    description="Thêm dịch vụ đã thực hiện, tạo khoản thu, xác nhận thanh toán và in hóa đơn."
+                    actions={
+                        <Link to={backLink} className="doctor-secondary-button" style={{ textDecoration: 'none' }}>
+                            <ArrowLeft size={16} />
+                            Quay lại danh sách
+                        </Link>
+                    }
+                />
+            </div>
 
             <section className="doctor-panel reception-no-print">
-                <Link to={backLink} className="reception-back">
-                    <ArrowLeft size={17} />
-                    Quay lại danh sách thu ngân
-                </Link>
-
                 {isLoading ? (
                     <div className="doctor-state" role="status">
                         <span className="doctor-spinner" />
@@ -345,8 +346,11 @@ function ReceptionBillingDetailPage() {
                     <>
                         <div className="reception-patient-strip">
                             <div className="reception-patient-strip-main">
-                                <span className="reception-side-avatar">
-                                    <UserRound size={18} />
+                                <span
+                                    className={`reception-avatar-mini ${getAvatarToneClass(appointment.patientName)}`}
+                                    aria-hidden="true"
+                                >
+                                    {getTwoLetterInitials(appointment.patientName)}
                                 </span>
                                 <div>
                                     <small>Bệnh nhân</small>

@@ -7,6 +7,8 @@ import { getAvailableSlots, createAppointment } from '../../services/appointment
 import { getUserByUuid } from '../../services/receptionService';
 import { unwrapData, unwrapList } from '../../utils/unwrap';
 import { getTodayString } from '../../utils/date';
+import { ReceptionPageHero } from './ReceptionUi';
+import { getAvatarToneClass, getTwoLetterInitials } from '../admin/adminAvatarUtils';
 import '../../styles/staff-portal.css';
 import './ReceptionPages.css';
 
@@ -240,27 +242,26 @@ function ReceptionBookingPage() {
 
     return (
         <main className="doctor-appointments-page">
-            <section className="doctor-page-hero">
-                <div>
-                    <span className="doctor-page-eyebrow">
-                        <CalendarDays size={16} />
-                        QUẦY TIẾP ĐÓN
-                    </span>
-
-                    <h1>Đặt lịch hộ bệnh nhân</h1>
-
-                    <p>Chọn chuyên khoa, ngày và giờ khám cho bệnh nhân đang ở quầy hoặc gọi điện.</p>
-                </div>
-
-                <CalendarDays className="doctor-page-hero-icon" size={64} strokeWidth={1.3} />
-            </section>
+            <ReceptionPageHero
+                parentLabel="Bệnh nhân"
+                parentTo="/reception/patients"
+                breadcrumb="Đặt lịch hộ bệnh nhân"
+                icon={CalendarDays}
+                title="Đặt lịch hộ bệnh nhân"
+                description="Chọn chuyên khoa, ngày và giờ khám cho bệnh nhân đang ở quầy hoặc gọi điện."
+                actions={
+                    <Link
+                        to="/reception/patients"
+                        className="doctor-secondary-button"
+                        style={{ textDecoration: 'none' }}
+                    >
+                        <ArrowLeft size={16} />
+                        Quay lại danh sách
+                    </Link>
+                }
+            />
 
             <section className="doctor-panel">
-                <Link to="/reception/patients" className="reception-back">
-                    <ArrowLeft size={17} />
-                    Quay lại danh sách bệnh nhân
-                </Link>
-
                 {!patientUuid ? (
                     <div className="doctor-state">
                         <UserRound size={34} />
@@ -426,8 +427,11 @@ function ReceptionBookingPage() {
                             <aside className="reception-booking-sidebar">
                                 <div className="reception-side-card">
                                     <div className="reception-side-patient">
-                                        <span className="reception-side-avatar">
-                                            <UserRound size={18} />
+                                        <span
+                                            className={`reception-avatar-mini ${getAvatarToneClass(patient?.fullName)}`}
+                                            aria-hidden="true"
+                                        >
+                                            {getTwoLetterInitials(patient?.fullName)}
                                         </span>
                                         <div>
                                             <small>Bệnh nhân đặt lịch</small>

@@ -4,6 +4,8 @@ import {
     Users,
     UserRound,
     UserPlus,
+    UserCheck,
+    ShieldAlert,
     CalendarDays,
     RefreshCw,
     AlertCircle,
@@ -15,6 +17,8 @@ import { getAllUsers, createPatient } from '../../services/receptionService';
 import Pagination from '../../components/common/Pagination';
 import { unwrapPage } from '../../utils/unwrap';
 import { getTodayString } from '../../utils/date';
+import { ReceptionPageHero, ReceptionSparkCard } from './ReceptionUi';
+import { getAvatarToneClass, getTwoLetterInitials } from '../admin/adminAvatarUtils';
 import '../../styles/staff-portal.css';
 import './ReceptionPages.css';
 
@@ -189,18 +193,46 @@ function ReceptionPatientsPage() {
         }
     };
 
+    const activeCount = patients.filter((patient) => Number(patient.status) !== 1).length;
+    const lockedCount = patients.length - activeCount;
+    const rowOffset = (Math.max(1, pageInfo.page) - 1) * PAGE_SIZE;
+
     return (
         <main className="doctor-appointments-page">
-            <section className="doctor-page-hero">
-                <div>
-                    <span className="doctor-page-eyebrow">
-                        <Users size={16} />
-                        QUẦY TIẾP ĐÓN
-                    </span>
-                    <h1>Hồ sơ bệnh nhân</h1>
-                    <p>Tìm bệnh nhân theo tên, số điện thoại hoặc email, hoặc tạo nhanh hồ sơ mới tại quầy.</p>
-                </div>
-                <Users className="doctor-page-hero-icon" size={64} strokeWidth={1.3} />
+            <ReceptionPageHero
+                breadcrumb="Hồ sơ bệnh nhân"
+                icon={Users}
+                title="Hồ sơ bệnh nhân"
+                description="Tìm bệnh nhân theo tên, số điện thoại hoặc email, hoặc tạo nhanh hồ sơ mới tại quầy."
+                actions={
+                    <button type="button" className="doctor-primary-button" onClick={openForm}>
+                        <UserPlus size={16} />
+                        Tạo hồ sơ mới
+                    </button>
+                }
+            />
+
+            <section className="reception-spark-grid reception-spark-grid--3">
+                <ReceptionSparkCard
+                    tone="blue"
+                    icon={Users}
+                    label="Tổng hồ sơ phù hợp"
+                    value={pageInfo.totalElements.toLocaleString('vi-VN')}
+                />
+                <ReceptionSparkCard
+                    tone="green"
+                    icon={UserCheck}
+                    label="Đang hoạt động"
+                    value={activeCount.toLocaleString('vi-VN')}
+                    sub="trang này"
+                />
+                <ReceptionSparkCard
+                    tone="red"
+                    icon={ShieldAlert}
+                    label="Đã khóa"
+                    value={lockedCount.toLocaleString('vi-VN')}
+                    sub="trang này"
+                />
             </section>
 
             {successMessage && (
@@ -209,36 +241,31 @@ function ReceptionPatientsPage() {
                 </p>
             )}
 
-            <section className="doctor-panel">
-                <div className="doctor-panel-heading">
-                    <div>
-                        <h2>Danh sách bệnh nhân</h2>
-                        <p>Tổng cộng {patients.length} bệnh nhân.</p>
-                    </div>
-                    <div className="reception-actions">
-                        <button type="button" className="doctor-secondary-button" onClick={reload} disabled={isLoading}>
-                            <RefreshCw size={16} className={isLoading ? 'doctor-spin' : ''} />
-                            Làm mới
-                        </button>
-                        <button type="button" className="doctor-primary-button" onClick={openForm}>
-                            <UserPlus size={16} />
-                            Tạo hồ sơ mới
-                        </button>
-                    </div>
-                </div>
-
-                <div className="doctor-filters">
-                    <label className="doctor-search-field">
-                        <Search size={17} />
+            <section className="reception-filter-card">
+                <div className="reception-filter-row">
+                    <div className="reception-search-box">
+                        <Search size={16} />
                         <input
                             value={searchTerm}
                             onChange={(event) => setSearchTerm(event.target.value)}
                             placeholder="Tìm theo tên, số điện thoại hoặc email..."
                             aria-label="Tìm bệnh nhân"
                         />
-                    </label>
-                </div>
+                    </div>
 
+                    <button
+                        type="button"
+                        className="doctor-secondary-button reception-spacer"
+                        onClick={reload}
+                        disabled={isLoading}
+                    >
+                        <RefreshCw size={15} className={isLoading ? 'doctor-spin' : ''} />
+                        Làm mới
+                    </button>
+                </div>
+            </section>
+
+            <section className="reception-table-card">
                 {isLoading ? (
                     <div className="doctor-state" role="status">
                         <span className="doctor-spinner" />
@@ -266,6 +293,7 @@ function ReceptionPatientsPage() {
                             <table className="reception-data-table">
                                 <thead>
                                     <tr>
+                                        <th className="reception-col-index">#</th>
                                         <th>Bệnh nhân</th>
                                         <th>Số điện thoại</th>
                                         <th>Email</th>
@@ -275,13 +303,24 @@ function ReceptionPatientsPage() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {patients.map((patient) => {
+                                    {patients.map((patient, index) => {
                                         const isLocked = Number(patient.status) === 1;
 
                                         return (
                                             <tr key={patient.uuid}>
+                                                <td data-label="#" className="reception-col-index">
+                                                    {rowOffset + index + 1}
+                                                </td>
                                                 <td data-label="Bệnh nhân">
-                                                    <strong>{patient.fullName}</strong>
+                                                    <div className="reception-identity">
+                                                        <span
+                                                            className={`reception-avatar-mini ${getAvatarToneClass(patient.fullName)}`}
+                                                            aria-hidden="true"
+                                                        >
+                                                            {getTwoLetterInitials(patient.fullName)}
+                                                        </span>
+                                                        <strong>{patient.fullName}</strong>
+                                                    </div>
                                                 </td>
                                                 <td data-label="Số điện thoại" className="reception-td-mono">
                                                     {patient.phone || '—'}
@@ -292,7 +331,7 @@ function ReceptionPatientsPage() {
                                                 </td>
                                                 <td data-label="Trạng thái">
                                                     <span
-                                                        className={`doctor-status doctor-status-${isLocked ? 'cancelled' : 'confirmed'}`}
+                                                        className={`doctor-status doctor-status-${isLocked ? 'cancelled' : 'completed'}`}
                                                     >
                                                         {isLocked ? 'Đã khóa' : 'Đang hoạt động'}
                                                     </span>
@@ -301,8 +340,7 @@ function ReceptionPatientsPage() {
                                                     {!isLocked && (
                                                         <Link
                                                             to={`/reception/booking?patient=${patient.uuid}`}
-                                                            className="doctor-primary-button reception-table-btn"
-                                                            style={{ textDecoration: 'none' }}
+                                                            className="reception-pill-btn reception-pill-btn--primary"
                                                         >
                                                             <CalendarDays size={14} />
                                                             Đặt lịch
@@ -316,13 +354,17 @@ function ReceptionPatientsPage() {
                             </table>
                         </div>
 
-                        <Pagination
-                            page={pageInfo.page}
-                            totalPages={pageInfo.totalPages}
-                            totalElements={pageInfo.totalElements}
-                            onChange={handlePageChange}
-                            disabled={isLoading}
-                        />
+                        {pageInfo.totalElements > 0 && (
+                            <div className="reception-table-card__footer">
+                                <Pagination
+                                    page={pageInfo.page}
+                                    totalPages={pageInfo.totalPages}
+                                    totalElements={pageInfo.totalElements}
+                                    onChange={handlePageChange}
+                                    disabled={isLoading}
+                                />
+                            </div>
+                        )}
                     </>
                 )}
             </section>

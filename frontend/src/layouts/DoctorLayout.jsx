@@ -5,22 +5,24 @@ import {
     CalendarDays,
     ClipboardList,
     Clock3,
+    HeartHandshake,
     LayoutDashboard,
     LogOut,
     Menu,
-    Stethoscope,
     X,
     UserRound,
 } from 'lucide-react';
 
 import { apiGet, apiPost } from '../services/api';
-import { unwrapData } from '../utils/unwrap';
+import { searchDoctors } from '../services/doctorService';
+import { unwrapData, unwrapList } from '../utils/unwrap';
 import './StaffLayout.css';
 
 function DoctorLayout() {
     const navigate = useNavigate();
 
     const [user, setUser] = useState(null);
+    const [departmentName, setDepartmentName] = useState('');
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -30,13 +32,27 @@ function DoctorLayout() {
         async function fetchCurrentUser() {
             try {
                 const response = await apiGet('/me');
+                const me = unwrapData(response);
 
-                if (!cancelled) {
-                    setUser(unwrapData(response));
+                if (cancelled) return;
+
+                setUser(me);
+
+                if (me?.departmentName) {
+                    setDepartmentName(me.departmentName);
+                } else if (me?.uuid) {
+                    const doctorsRes = await searchDoctors('', me.fullName || '').catch(() => null);
+                    if (cancelled) return;
+                    const doctors = unwrapList(doctorsRes);
+                    const matched = doctors.find((doc) => String(doc.uuid) === String(me.uuid));
+                    if (matched?.departmentName) {
+                        setDepartmentName(matched.departmentName);
+                    }
                 }
             } catch {
                 if (!cancelled) {
                     setUser(null);
+                    setDepartmentName('');
                 }
             } finally {
                 if (!cancelled) {
@@ -96,16 +112,16 @@ function DoctorLayout() {
     ];
 
     return (
-        <div className="doctor-layout">
+        <div className="doctor-layout doctor-portal">
             <aside className={`doctor-sidebar ${isMenuOpen ? 'doctor-sidebar-open' : ''}`}>
                 <NavLink to="/doctor/dashboard" className="doctor-brand" onClick={closeMenu}>
                     <span className="doctor-brand-icon">
-                        <Stethoscope size={25} />
+                        <Activity size={22} />
                     </span>
 
                     <span className="doctor-brand-text">
-                        <strong>NAM LƯƠNG SƠN</strong>
-                        <small>CỔNG THÔNG TIN BÁC SĨ</small>
+                        <strong>BỆNH VIỆN NAM LƯƠNG SƠN</strong>
+                        <small>Cổng thông tin bác sĩ</small>
                     </span>
                 </NavLink>
 
@@ -123,21 +139,19 @@ function DoctorLayout() {
                                     `doctor-nav-link ${isActive ? 'doctor-nav-link-active' : ''}`
                                 }
                             >
-                                <Icon size={19} />
+                                <Icon size={18} />
                                 <span>{label}</span>
                             </NavLink>
                         ))}
                     </nav>
                 </div>
 
-                <div className="doctor-sidebar-footer">
-                    <div className="doctor-sidebar-footer-icon">
-                        <Stethoscope size={20} />
-                    </div>
-                    <div>
-                        <strong>Hệ thống bác sĩ</strong>
-                        <span>Quản lý hoạt động khám</span>
-                    </div>
+                <div className="reception-sidebar-promo">
+                    <span className="reception-sidebar-promo-icon">
+                        <HeartHandshake size={20} />
+                    </span>
+                    <strong>Vì sức khỏe cộng đồng</strong>
+                    <span>{departmentName || 'Không gian làm việc bác sĩ'}</span>
                 </div>
             </aside>
 
@@ -164,13 +178,13 @@ function DoctorLayout() {
                     </div>
 
                     <div className="doctor-account">
-                        <div className="doctor-account-avatar">
-                            <Stethoscope size={20} />
+                        <div className="doctor-account-avatar" aria-hidden="true">
+                            {(user?.fullName || 'B').trim().charAt(0).toUpperCase()}
                         </div>
 
                         <div className="doctor-account-info">
                             <strong>{isLoading ? 'Đang tải...' : user?.fullName || 'Tài khoản bác sĩ'}</strong>
-                            <span>Bác sĩ</span>
+                            <span>{departmentName ? `Bác sĩ · ${departmentName}` : 'Bác sĩ'}</span>
                         </div>
 
                         <button type="button" className="doctor-logout-button" onClick={handleLogout} title="Đăng xuất">

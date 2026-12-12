@@ -1,9 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock3, CalendarDays, RefreshCw, AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import {
+    Clock3,
+    CalendarDays,
+    RefreshCw,
+    AlertCircle,
+    CheckCircle2,
+    Info,
+    Sun,
+    Sunset,
+    CalendarOff,
+} from 'lucide-react';
 import { apiGet } from '../../services/api';
 import { getWorkingHoursByDoctorUuid, saveMyWorkingHour } from '../../services/workingHourService';
 import { unwrapData, unwrapList } from '../../utils/unwrap';
+import { DoctorPageHero, DoctorSparkCard } from './DoctorUi';
 import '../../styles/staff-portal.css';
+import './DoctorPortalTheme.css';
 import './DoctorSchedulePage.css';
 
 const DAYS = [
@@ -17,20 +29,24 @@ const DAYS = [
 ];
 
 const SHIFTS = [
-    { value: 1, label: 'Cả ngày' },
-    { value: 2, label: 'Buổi sáng' },
-    { value: 3, label: 'Buổi chiều' },
-    { value: 4, label: 'Nghỉ' },
+    { value: 1, label: 'Cả ngày', hours: '08:00 - 17:00' },
+    { value: 2, label: 'Buổi sáng', hours: '08:00 - 11:30' },
+    { value: 3, label: 'Buổi chiều', hours: '13:30 - 17:00' },
+    { value: 4, label: 'Nghỉ', hours: 'Không nhận lịch' },
 ];
 
 const SCHEDULE_STATUS = {
     1: { label: 'Chờ duyệt', className: 'pending' },
-    2: { label: 'Đã duyệt', className: 'confirmed' },
-    3: { label: 'Từ chối', className: 'cancelled' },
+    2: { label: 'Đã duyệt', className: 'completed' },
+    3: { label: 'Bị từ chối', className: 'cancelled' },
 };
 
+function getShiftMeta(value) {
+    return SHIFTS.find((shift) => shift.value === Number(value)) || null;
+}
+
 function getShiftLabel(value) {
-    return SHIFTS.find((shift) => shift.value === Number(value))?.label || '—';
+    return getShiftMeta(value)?.label || '—';
 }
 
 function DoctorSchedulePage() {
@@ -85,7 +101,10 @@ function DoctorSchedulePage() {
     }, [items]);
 
     const pendingCount = items.filter((item) => Number(item.status) === 1).length;
+    const approvedCount = items.filter((item) => Number(item.status) === 2).length;
     const rejectedCount = items.filter((item) => Number(item.status) === 3).length;
+    const workingDaysCount = items.filter((item) => Number(item.shiftType) !== 4).length;
+    const offDaysCount = items.filter((item) => Number(item.shiftType) === 4).length;
 
     const handleReload = () => {
         setIsLoading(true);
@@ -130,46 +149,46 @@ function DoctorSchedulePage() {
 
     return (
         <main className="doctor-appointments-page">
-            <section className="doctor-page-hero">
-                <div>
-                    <span className="doctor-page-eyebrow">
-                        <Clock3 size={16} />
-                        KHU VỰC BÁC SĨ
-                    </span>
-                    <h1>Lịch làm việc của tôi</h1>
-                    <p>Đăng ký ca làm việc theo từng thứ trong tuần và theo dõi trạng thái duyệt.</p>
-                </div>
-                <Clock3 className="doctor-page-hero-icon" size={64} strokeWidth={1.3} />
-            </section>
+            <DoctorPageHero
+                breadcrumb="Lịch làm việc"
+                icon={Clock3}
+                title="Lịch làm việc của tôi"
+                description="Đăng ký ca làm việc theo từng thứ trong tuần và theo dõi trạng thái duyệt từ quản trị."
+                actions={
+                    <button
+                        type="button"
+                        className="doctor-secondary-button"
+                        onClick={handleReload}
+                        disabled={isLoading}
+                    >
+                        <RefreshCw size={15} className={isLoading ? 'doctor-spin' : ''} />
+                        Làm mới
+                    </button>
+                }
+            />
 
-            <section className="doctor-summary-grid">
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <CalendarDays size={21} />
-                    </span>
-                    <div>
-                        <p>Ngày đã đăng ký</p>
-                        <strong>{items.length}/7</strong>
-                    </div>
-                </article>
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <Clock3 size={21} />
-                    </span>
-                    <div>
-                        <p>Đang chờ duyệt</p>
-                        <strong>{pendingCount}</strong>
-                    </div>
-                </article>
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <AlertCircle size={21} />
-                    </span>
-                    <div>
-                        <p>Bị từ chối</p>
-                        <strong>{rejectedCount}</strong>
-                    </div>
-                </article>
+            <section className="doc-spark-grid doc-spark-grid--3">
+                <DoctorSparkCard
+                    tone="blue"
+                    icon={CalendarDays}
+                    label="Ngày làm việc trong tuần"
+                    value={`${workingDaysCount}/7`}
+                    sub={`${items.length}/7 đã đăng ký`}
+                />
+                <DoctorSparkCard
+                    tone="green"
+                    icon={CheckCircle2}
+                    label="Lịch đã duyệt"
+                    value={approvedCount.toLocaleString('vi-VN')}
+                    sub={`${pendingCount} chờ duyệt`}
+                />
+                <DoctorSparkCard
+                    tone={rejectedCount > 0 ? 'red' : 'amber'}
+                    icon={rejectedCount > 0 ? AlertCircle : CalendarOff}
+                    label="Bị từ chối"
+                    value={rejectedCount.toLocaleString('vi-VN')}
+                    sub={`${offDaysCount} ngày nghỉ`}
+                />
             </section>
 
             {successMessage && (
@@ -183,109 +202,196 @@ function DoctorSchedulePage() {
                 </p>
             )}
 
-            <section className="doctor-panel">
-                <div className="doctor-panel-heading">
-                    <div>
-                        <h2>Ca làm việc trong tuần</h2>
-                        <p>Mỗi thứ trong tuần có một ca, áp dụng cho mọi tuần.</p>
+            <div className="doc-dash-grid">
+                <section className="doc-card">
+                    <div className="doc-card__head">
+                        <span className="doc-card__title">
+                            <CalendarDays size={17} />
+                            Ca làm việc theo tuần
+                        </span>
+                        <span style={{ color: '#64748b', fontSize: 12.5 }}>Áp dụng cố định cho các tuần</span>
                     </div>
-                    <button
-                        type="button"
-                        className="doctor-secondary-button"
-                        onClick={handleReload}
-                        disabled={isLoading}
-                    >
-                        <RefreshCw size={16} className={isLoading ? 'doctor-spin' : ''} />
-                        Làm mới
-                    </button>
-                </div>
 
-                <p className="doctor-schedule-note">
-                    <Info size={17} />
-                    <span>
-                        Khi đổi ca, ngày đó chuyển về &quot;Chờ duyệt&quot; và bệnh nhân chưa đặt thêm được cho đến khi
-                        quản trị duyệt. Không thể đổi nếu còn lịch hẹn chưa khám nằm ngoài ca mới.
-                    </span>
-                </p>
+                    {isLoading ? (
+                        <div className="doctor-state" role="status">
+                            <span className="doctor-spinner" />
+                            <h3>Đang tải lịch làm việc</h3>
+                            <p>Vui lòng đợi trong giây lát.</p>
+                        </div>
+                    ) : error ? (
+                        <div className="doctor-state doctor-state-error">
+                            <AlertCircle size={30} />
+                            <h3>Không thể tải lịch làm việc</h3>
+                            <p>{error}</p>
+                            <button type="button" className="doctor-primary-button" onClick={handleReload}>
+                                Thử lại
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="doc-table-wrap">
+                            <table className="doc-table">
+                                <thead>
+                                    <tr>
+                                        <th>Thứ</th>
+                                        <th>Lịch hiện tại</th>
+                                        <th>Trạng thái</th>
+                                        <th className="doc-col-actions">Cập nhật & Gửi duyệt</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {DAYS.map((day) => {
+                                        const item = itemByDay.get(day.value);
+                                        const status = item ? SCHEDULE_STATUS[Number(item.status)] : null;
+                                        const currentShift = item ? String(item.shiftType) : '';
+                                        const selected = drafts[day.value] ?? currentShift;
+                                        const isRejected = Number(item?.status) === 3;
+                                        const hasChanged = selected !== currentShift;
+                                        const canSave = selected !== '' && (hasChanged || isRejected);
+                                        const isSaving = savingDay === day.value;
+                                        const shiftMeta = item ? getShiftMeta(item.shiftType) : null;
 
-                {isLoading ? (
-                    <div className="doctor-state" role="status">
-                        <span className="doctor-spinner" />
-                        <h3>Đang tải lịch làm việc</h3>
-                        <p>Vui lòng đợi trong giây lát.</p>
-                    </div>
-                ) : error ? (
-                    <div className="doctor-state doctor-state-error">
-                        <AlertCircle size={30} />
-                        <h3>Không thể tải lịch làm việc</h3>
-                        <p>{error}</p>
-                        <button type="button" className="doctor-primary-button" onClick={handleReload}>
-                            Thử lại
-                        </button>
-                    </div>
-                ) : (
-                    <div className="doctor-schedule-list">
-                        {DAYS.map((day) => {
-                            const item = itemByDay.get(day.value);
-                            const status = item ? SCHEDULE_STATUS[Number(item.status)] : null;
-                            const currentShift = item ? String(item.shiftType) : '';
-                            const selected = drafts[day.value] ?? currentShift;
-                            const isRejected = Number(item?.status) === 3;
-                            const canSave = selected !== '' && (selected !== currentShift || isRejected);
-                            const isSaving = savingDay === day.value;
+                                        return (
+                                            <tr key={day.value}>
+                                                <td>
+                                                    <strong>{day.label}</strong>
+                                                </td>
 
-                            return (
-                                <article className="doctor-schedule-row" key={day.value}>
-                                    <div className="doctor-schedule-day">
-                                        <strong>{day.label}</strong>
-                                        <span
-                                            className={`doctor-status doctor-status-${status ? status.className : 'unknown'}`}
-                                        >
-                                            {status ? status.label : 'Chưa đăng ký'}
-                                        </span>
-                                    </div>
+                                                <td>
+                                                    {item ? (
+                                                        <div>
+                                                            <strong>{getShiftLabel(item.shiftType)}</strong>
+                                                            {shiftMeta?.hours && (
+                                                                <span className="doc-shift-hours-sub">
+                                                                    {shiftMeta.hours}
+                                                                </span>
+                                                            )}
+                                                            {isRejected && (
+                                                                <span className="doc-rejected-hint">
+                                                                    Bị từ chối — chọn lại ca và bấm Cập nhật để chờ duyệt
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <span style={{ color: '#64748b' }}>Chưa đăng ký</span>
+                                                    )}
+                                                </td>
 
-                                    <div className="doctor-schedule-current">
-                                        <small>Ca hiện tại</small>
-                                        <strong>{item ? getShiftLabel(item.shiftType) : 'Chưa có'}</strong>
-                                    </div>
+                                                <td>
+                                                    <span
+                                                        className={`doctor-status doctor-status-${status ? status.className : 'unknown'}`}
+                                                    >
+                                                        {status ? status.label : 'Chưa đăng ký'}
+                                                    </span>
+                                                </td>
 
-                                    <label className="doctor-schedule-select">
-                                        <span>Ca muốn đăng ký</span>
-                                        <select
-                                            value={selected}
-                                            onChange={(event) => handleSelectChange(day.value, event.target.value)}
-                                            disabled={savingDay !== null}
-                                        >
-                                            <option value="">Chọn ca...</option>
-                                            {SHIFTS.map((shift) => (
-                                                <option key={shift.value} value={shift.value}>
-                                                    {shift.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
+                                                <td className="doc-col-actions">
+                                                    <div className="doc-schedule-controls">
+                                                        <select
+                                                            className="doc-shift-select"
+                                                            aria-label={`Chọn ca ${day.label}`}
+                                                            value={selected}
+                                                            onChange={(event) =>
+                                                                handleSelectChange(day.value, event.target.value)
+                                                            }
+                                                            disabled={savingDay !== null}
+                                                        >
+                                                            <option value="">Chọn ca...</option>
+                                                            {SHIFTS.map((shift) => (
+                                                                <option key={shift.value} value={shift.value}>
+                                                                    {shift.label}
+                                                                </option>
+                                                            ))}
+                                                        </select>
 
-                                    <button
-                                        type="button"
-                                        className="doctor-primary-button"
-                                        onClick={() => handleSave(day)}
-                                        disabled={!canSave || savingDay !== null}
-                                    >
-                                        {isSaving
-                                            ? 'Đang gửi...'
-                                            : isRejected
-                                              ? 'Gửi lại'
-                                              : item
-                                                ? 'Cập nhật'
-                                                : 'Đăng ký'}
-                                    </button>
-                                </article>
-                            );
-                        })}
-                    </div>
-                )}
-            </section>
+                                                        <button
+                                                            type="button"
+                                                            className={`doc-pill-btn ${
+                                                                canSave ? 'doc-pill-btn--primary' : ''
+                                                            }`}
+                                                            onClick={() => handleSave(day)}
+                                                            disabled={!canSave || savingDay !== null}
+                                                        >
+                                                            {isSaving
+                                                                ? 'Đang gửi...'
+                                                                : isRejected
+                                                                  ? hasChanged
+                                                                      ? 'Cập nhật chờ duyệt'
+                                                                      : 'Gửi lại chờ duyệt'
+                                                                  : item
+                                                                    ? 'Cập nhật'
+                                                                    : 'Đăng ký'}
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
+
+                <aside className="doc-dash-side">
+                    <section className="doc-card">
+                        <div className="doc-card__head">
+                            <span className="doc-card__title">
+                                <Info size={17} />
+                                Thông tin khung giờ
+                            </span>
+                        </div>
+                        <div className="doc-card__body">
+                            <div className="doc-info-list">
+                                <div className="doc-info-row">
+                                    <span className="doc-info-row-left">
+                                        <Sun size={16} style={{ color: '#f59e0b' }} />
+                                        Buổi sáng
+                                    </span>
+                                    <strong>08:00 - 11:30</strong>
+                                </div>
+                                <div className="doc-info-row">
+                                    <span className="doc-info-row-left">
+                                        <Sunset size={16} style={{ color: '#f97316' }} />
+                                        Buổi chiều
+                                    </span>
+                                    <strong>13:30 - 17:00</strong>
+                                </div>
+                                <div className="doc-info-row">
+                                    <span className="doc-info-row-left">
+                                        <Clock3 size={16} style={{ color: '#0d9488' }} />
+                                        Cả ngày
+                                    </span>
+                                    <strong>08:00 - 17:00</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className="doc-card">
+                        <div className="doc-card__head">
+                            <span className="doc-card__title">
+                                <CheckCircle2 size={17} />
+                                Quy trình duyệt lịch
+                            </span>
+                        </div>
+                        <div className="doc-card__body">
+                            <ul className="doc-rules-list">
+                                <li>
+                                    Mỗi thứ trong tuần chọn một ca làm việc và gửi quản trị viên xác nhận.
+                                </li>
+                                <li>
+                                    Nếu lịch bị <strong>Từ chối</strong>, lịch đã gửi vẫn hiển thị ở cột{' '}
+                                    <em>Lịch hiện tại</em> để bạn đối chiếu, chọn lại ca mới rồi bấm{' '}
+                                    <strong>Cập nhật chờ duyệt</strong>.
+                                </li>
+                                <li>
+                                    Không thể thu hẹp hoặc nghỉ nếu còn lịch hẹn chưa khám nằm ngoài ca mới.
+                                </li>
+                            </ul>
+                        </div>
+                    </section>
+                </aside>
+            </div>
         </main>
     );
 }

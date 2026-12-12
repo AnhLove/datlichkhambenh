@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
     CalendarDays,
     Clock3,
-    UserRound,
     RefreshCw,
     AlertCircle,
     FileText,
@@ -22,7 +21,10 @@ import { createExamReport, getMyDoctorExamReports } from '../../services/examRep
 import { fetchAllPages } from '../../utils/paging';
 import { matchesCode, shortCode } from '../../utils/code';
 import { getTodayString } from '../../utils/date';
+import { DoctorPageHero, DoctorSparkCard } from './DoctorUi';
+import { getAvatarToneClass, getTwoLetterInitials } from '../admin/adminAvatarUtils';
 import '../../styles/staff-portal.css';
+import './DoctorPortalTheme.css';
 import './DoctorTabs.css';
 import './DoctorAppointmentServices.css';
 
@@ -423,48 +425,55 @@ function DoctorAppointmentsPage() {
         }
     };
 
+    const waitingCount = appointments.filter((appointment) => Number(appointment.status) === 3).length;
+    const cancelledCount = appointments.filter((appointment) => [5, 6].includes(Number(appointment.status))).length;
+
     return (
         <main className="doctor-appointments-page">
-            <section className="doctor-page-hero">
-                <div>
-                    <span className="doctor-page-eyebrow">
-                        <CalendarDays size={16} />
-                        KHU VỰC BÁC SĨ
-                    </span>
-                    <h1>Lịch khám của tôi</h1>
-                    <p>Theo dõi lịch hẹn, hoàn thành lượt khám và tạo báo cáo khám.</p>
-                </div>
-                <CalendarDays className="doctor-page-hero-icon" size={64} strokeWidth={1.3} />
-            </section>
+            <DoctorPageHero
+                breadcrumb="Lịch khám của tôi"
+                icon={Stethoscope}
+                title="Lịch khám của tôi"
+                description="Theo dõi lịch hẹn, thêm dịch vụ, hoàn thành lượt khám và tạo báo cáo khám."
+                actions={
+                    <button
+                        type="button"
+                        className="doctor-secondary-button"
+                        onClick={handleReload}
+                        disabled={isLoading}
+                    >
+                        <RefreshCw size={15} className={isLoading ? 'doctor-spin' : ''} />
+                        Làm mới
+                    </button>
+                }
+            />
 
-            <section className="doctor-summary-grid">
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <CalendarDays size={21} />
-                    </span>
-                    <div>
-                        <p>Tổng lịch khám</p>
-                        <strong>{appointments.length}</strong>
-                    </div>
-                </article>
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <CheckCircle2 size={21} />
-                    </span>
-                    <div>
-                        <p>Đã hoàn thành</p>
-                        <strong>{completedCount}</strong>
-                    </div>
-                </article>
-                <article className="doctor-summary-card">
-                    <span className="doctor-summary-icon">
-                        <FileText size={21} />
-                    </span>
-                    <div>
-                        <p>Bản nháp báo cáo</p>
-                        <strong>{pendingReportCount}</strong>
-                    </div>
-                </article>
+            <section className="doc-spark-grid">
+                <DoctorSparkCard
+                    tone="blue"
+                    icon={CalendarDays}
+                    label="Tổng lịch khám"
+                    value={appointments.length.toLocaleString('vi-VN')}
+                />
+                <DoctorSparkCard
+                    tone="green"
+                    icon={CheckCircle2}
+                    label="Đã hoàn thành"
+                    value={completedCount.toLocaleString('vi-VN')}
+                />
+                <DoctorSparkCard
+                    tone="amber"
+                    icon={Clock3}
+                    label="Đang chờ khám"
+                    value={waitingCount.toLocaleString('vi-VN')}
+                    sub={`${pendingReportCount} nháp BC`}
+                />
+                <DoctorSparkCard
+                    tone="red"
+                    icon={AlertCircle}
+                    label="Đã hủy / Vắng"
+                    value={cancelledCount.toLocaleString('vi-VN')}
+                />
             </section>
 
             {successMessage && (
@@ -478,65 +487,66 @@ function DoctorAppointmentsPage() {
                 </p>
             )}
 
-            <section className="doctor-panel">
-                <div className="doctor-panel-heading">
-                    <div>
-                        <h2>Danh sách lịch hẹn</h2>
-                        <p>Xem theo thời gian, hoặc lọc theo ngày, trạng thái và tên bệnh nhân.</p>
+            <section className="doc-filter-card">
+                <div className="doc-filter-row">
+                    <div className="doc-segmented-tabs" role="tablist" aria-label="Xem lịch theo thời gian">
+                        {TABS.map((item) => (
+                            <button
+                                key={item.key}
+                                type="button"
+                                role="tab"
+                                aria-selected={tab === item.key}
+                                className={`doc-segmented-tab ${tab === item.key ? 'active' : ''}`}
+                                onClick={() => handleTabChange(item.key)}
+                            >
+                                <span>{item.label}</span>
+                                <span className="doc-tab-badge">{tabCounts[item.key]}</span>
+                            </button>
+                        ))}
                     </div>
-                    <button
-                        type="button"
-                        className="doctor-secondary-button"
-                        onClick={handleReload}
-                        disabled={isLoading}
-                    >
-                        <RefreshCw size={16} className={isLoading ? 'doctor-spin' : ''} />
-                        Làm mới
-                    </button>
-                </div>
 
-                <div className="doctor-tabs" role="tablist" aria-label="Xem lịch theo thời gian">
-                    {TABS.map((item) => (
-                        <button
-                            key={item.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === item.key}
-                            className={`doctor-tab ${tab === item.key ? 'doctor-tab-active' : ''}`}
-                            onClick={() => handleTabChange(item.key)}
-                        >
-                            {item.label}
-                            <span className="doctor-tab-count">{tabCounts[item.key]}</span>
-                        </button>
-                    ))}
-                </div>
-
-                <div className="doctor-filters">
-                    <label className="doctor-search-field">
-                        <Search size={17} />
+                    <div className="doc-search-box">
+                        <Search size={16} />
                         <input
                             value={searchTerm}
                             onChange={(event) => setSearchTerm(event.target.value)}
                             placeholder="Tìm mã lịch, tên bệnh nhân, lý do khám..."
                             aria-label="Tìm lịch khám"
                         />
-                    </label>
-                    <label className="doctor-filter-field">
-                        <span>Ngày khám</span>
-                        <input type="date" value={dateFilter} onChange={handleDateChange} />
-                    </label>
-                    <label className="doctor-filter-field">
-                        <span>Trạng thái</span>
-                        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                            <option value="all">Tất cả trạng thái</option>
-                            <option value="1">Chờ xác nhận</option>
-                            <option value="2">Đã xác nhận</option>
-                            <option value="3">Đã check-in</option>
-                            <option value="4">Đã hoàn thành</option>
-                            <option value="5">Đã hủy</option>
-                            <option value="6">Không đến</option>
-                        </select>
-                    </label>
+                    </div>
+
+                    <input
+                        type="date"
+                        className="doc-date-inline"
+                        aria-label="Lọc theo ngày khám"
+                        value={dateFilter}
+                        onChange={handleDateChange}
+                    />
+
+                    <select
+                        className="doc-select-inline"
+                        aria-label="Lọc theo trạng thái"
+                        value={statusFilter}
+                        onChange={(event) => setStatusFilter(event.target.value)}
+                    >
+                        <option value="all">Tất cả trạng thái</option>
+                        <option value="1">Chờ xác nhận</option>
+                        <option value="2">Đã xác nhận</option>
+                        <option value="3">Đã check-in</option>
+                        <option value="4">Đã hoàn thành</option>
+                        <option value="5">Đã hủy</option>
+                        <option value="6">Không đến</option>
+                    </select>
+                </div>
+            </section>
+
+            <section className="doc-card">
+                <div className="doc-card__head">
+                    <span className="doc-card__title">
+                        <CalendarDays size={17} />
+                        Danh sách lịch hẹn
+                    </span>
+                    <span style={{ color: '#64748b', fontSize: 12.5 }}>{filteredAppointments.length} lịch hẹn</span>
                 </div>
 
                 {isLoading ? (
@@ -561,102 +571,121 @@ function DoctorAppointmentsPage() {
                         <p>{hasActiveFilter ? 'Thử thay đổi điều kiện lọc hoặc tải lại dữ liệu.' : EMPTY_HINT[tab]}</p>
                     </div>
                 ) : (
-                    <div className="doctor-appointment-list">
-                        {filteredAppointments.map((appointment, index) => {
-                            const status = getStatus(appointment.status);
-                            const statusCode = Number(appointment.status);
-                            const hasReport = reportAppointmentIds.has(String(appointment.uuid));
+                    <div className="doc-table-wrap">
+                        <table className="doc-table">
+                            <thead>
+                                <tr>
+                                    <th className="doc-col-index">#</th>
+                                    <th>Mã lịch</th>
+                                    <th>Bệnh nhân</th>
+                                    <th>Ngày khám</th>
+                                    <th>Thời gian</th>
+                                    <th>Lý do khám</th>
+                                    <th>Trạng thái</th>
+                                    <th className="doc-col-actions">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filteredAppointments.map((appointment, index) => {
+                                    const status = getStatus(appointment.status);
+                                    const statusCode = Number(appointment.status);
+                                    const hasReport = reportAppointmentIds.has(String(appointment.uuid));
 
-                            return (
-                                <article className="doctor-appointment-card" key={appointment.uuid ?? index}>
-                                    <div className="doctor-appointment-top">
-                                        <div>
-                                            <span className="doctor-field-label">Mã lịch khám</span>
-                                            <h3>#{shortCode(appointment.uuid)}</h3>
-                                        </div>
-                                        <span className={`doctor-status doctor-status-${status.className}`}>
-                                            {status.label}
-                                        </span>
-                                    </div>
+                                    return (
+                                        <tr key={appointment.uuid ?? index}>
+                                            <td className="doc-col-index">{index + 1}</td>
 
-                                    <div className="doctor-appointment-details">
-                                        <div>
-                                            <CalendarDays size={18} />
-                                            <span>
-                                                <small>Ngày khám</small>
-                                                <strong>{formatDate(appointment.appointmentDate)}</strong>
-                                            </span>
-                                        </div>
-                                        <div>
-                                            <Clock3 size={18} />
-                                            <span>
-                                                <small>Khung giờ</small>
-                                                <strong>{appointment.timeSlot || 'Chưa có thông tin'}</strong>
-                                            </span>
-                                        </div>
-                                        <div>
-                                            <UserRound size={18} />
-                                            <span>
-                                                <small>Bệnh nhân</small>
-                                                <strong>{appointment.patientName || 'Chưa có thông tin'}</strong>
-                                            </span>
-                                        </div>
-                                        <div>
-                                            <FileText size={18} />
-                                            <span>
-                                                <small>Lý do khám</small>
-                                                <strong>{appointment.reason || 'Không có thông tin'}</strong>
-                                            </span>
-                                        </div>
-                                    </div>
+                                            <td>
+                                                <span className="doc-id-pill">#{shortCode(appointment.uuid)}</span>
+                                            </td>
 
-                                    {statusCode === 3 && (
-                                        <div className="doctor-appointment-actions">
-                                            <button
-                                                type="button"
-                                                className="doctor-secondary-button"
-                                                onClick={() => openServiceModal(appointment)}
-                                                disabled={completingId !== null}
-                                            >
-                                                <ClipboardList size={16} />
-                                                Thêm dịch vụ
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="doctor-primary-button"
-                                                onClick={() => handleComplete(appointment)}
-                                                disabled={completingId !== null}
-                                            >
-                                                <Stethoscope size={16} />
-                                                {completingId === appointment.uuid
-                                                    ? 'Đang xử lý...'
-                                                    : 'Hoàn thành khám'}
-                                            </button>
-                                        </div>
-                                    )}
+                                            <td>
+                                                <div className="doc-identity">
+                                                    <span
+                                                        className={`doc-avatar-mini ${getAvatarToneClass(appointment.patientName)}`}
+                                                        aria-hidden="true"
+                                                    >
+                                                        {getTwoLetterInitials(appointment.patientName)}
+                                                    </span>
+                                                    <strong>{appointment.patientName || 'Chưa có thông tin'}</strong>
+                                                </div>
+                                            </td>
 
-                                    {statusCode === 4 && (
-                                        <div className="doctor-appointment-actions">
-                                            {hasReport ? (
-                                                <span className="doctor-report-exists">
-                                                    <CheckCircle2 size={16} /> Đã có báo cáo
+                                            <td className="doc-td-mono">{formatDate(appointment.appointmentDate)}</td>
+
+                                            <td className="doc-td-mono">
+                                                <strong>{appointment.timeSlot || '—'}</strong>
+                                            </td>
+
+                                            <td style={{ color: '#475569' }}>
+                                                {appointment.reason || 'Không có thông tin'}
+                                            </td>
+
+                                            <td>
+                                                <span className={`doctor-status doctor-status-${status.className}`}>
+                                                    {status.label}
                                                 </span>
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    className="doctor-primary-button"
-                                                    onClick={() => openReportForm(appointment)}
-                                                >
-                                                    <FileText size={16} /> Tạo báo cáo khám
-                                                </button>
-                                            )}
-                                        </div>
-                                    )}
-                                </article>
-                            );
-                        })}
+                                            </td>
+
+                                            <td className="doc-col-actions">
+                                                {statusCode === 3 && (
+                                                    <div className="doc-schedule-controls">
+                                                        <button
+                                                            type="button"
+                                                            className="doc-pill-btn doc-pill-btn--info"
+                                                            onClick={() => openServiceModal(appointment)}
+                                                            disabled={completingId !== null}
+                                                        >
+                                                            <ClipboardList size={13} />
+                                                            Dịch vụ
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="doc-pill-btn doc-pill-btn--primary"
+                                                            onClick={() => handleComplete(appointment)}
+                                                            disabled={completingId !== null}
+                                                        >
+                                                            <Stethoscope size={13} />
+                                                            {completingId === appointment.uuid
+                                                                ? 'Đang xử lý...'
+                                                                : 'Hoàn thành'}
+                                                        </button>
+                                                    </div>
+                                                )}
+
+                                                {statusCode === 4 && (
+                                                    <div className="doc-schedule-controls">
+                                                        {hasReport ? (
+                                                            <span className="doctor-status doctor-status-completed">
+                                                                <CheckCircle2 size={13} style={{ marginRight: 4 }} />
+                                                                Đã có báo cáo
+                                                            </span>
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                className="doc-pill-btn doc-pill-btn--primary"
+                                                                onClick={() => openReportForm(appointment)}
+                                                            >
+                                                                <FileText size={13} />
+                                                                Tạo báo cáo
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
                     </div>
                 )}
+
+                <div className="doc-card__footer">
+                    <span>
+                        Hiển thị <strong>{filteredAppointments.length}</strong> / {appointments.length} lịch khám
+                    </span>
+                </div>
             </section>
 
             {selectedServiceAppointment && (
